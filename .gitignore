@@ -9,3 +9,10 @@ checkpoints/
 .env
 
 sources.jsonl
+training_data/
+training_runs/
+model_cache/
+feature_cache/
+permissions.local.json
+*.safetensors
+*.pt

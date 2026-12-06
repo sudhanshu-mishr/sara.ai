@@ -1,8 +1,16 @@
-# SARA.ai — Hinglish speech intelligence (v0)
+# SARA.ai — Hinglish speech intelligence
 
-Independent STT/TTS research project. No paid AI APIs. Python 3.10+ and FFmpeg/ffprobe on PATH; no Python packages required for this stage.
+Independent STT/TTS research project. No paid AI APIs. The original ingestion scripts use Python and FFmpeg/ffprobe. The STT training workflow additionally uses PyTorch, Transformers and PEFT.
 
-## Run
+## Speech-to-text training
+
+See [TRAINING.md](TRAINING.md) for VTT-based data preparation, source-separated evaluation, CPU or CUDA Whisper LoRA training, exact checkpoint resume, and local transcription. The GPU notebook is [notebooks/hinglish_stt_gpu.ipynb](notebooks/hinglish_stt_gpu.ipynb).
+
+The training code preserves the source label script. Hindi-script captions do not automatically produce Roman Hinglish output. Unreviewed automatic captions require an explicit weak-label experiment flag; reported WER/CER against those captions measure caption agreement rather than verified recognition accuracy. Recording-level splits do not imply speaker-disjoint evaluation when a host appears across episodes.
+
+Training authorization must be supplied explicitly with its basis. A user declaration and verified documentary evidence are distinct statuses. The scripts do not authenticate rights documents or infer TTS voice permission from STT permission. Keep audio, captions, permission documents and trained weights outside this public repository.
+
+## Original ingestion workflow
 1. Copy `manifest.example.jsonl` to `manifest.jsonl`. Replace the example path with a local, lawfully acquired recording. Record actual license/consent evidence and set permission flags only when supported. Free-to-watch is not sufficient. TTS permission is separate and must cover intended synthetic voice use. The script trusts human-reviewed flags; it cannot authenticate rights evidence.
 2. Run `python3 pipeline.py manifest.jsonl output`.
 3. Inspect `output/draft.jsonl` and `output/audio/`. Each clip is mono 16 kHz PCM. Each row has provenance and empty transcript fields. This output is NOT training-ready.
@@ -11,11 +19,11 @@ Independent STT/TTS research project. No paid AI APIs. Python 3.10+ and FFmpeg/f
 ## Implemented in the starter
 Permission-gated STT ingestion of local media, FFmpeg conversion, quiet-gap segmentation with a 15-second cap, exact normalized-audio deduplication, and draft JSONL generation. No downloading, network requests, GPU or paid APIs.
 
-## Not implemented yet
-Internet acquisition, transcription, neural VAD, diarization, transcript review UI, speaker-disjoint evaluation splits, near-duplicate detection, training, TTS preparation (keep original higher-quality audio), and deployment. The quiet-gap heuristic can cut words, retain silence or include multiple speakers. Do not treat it as neural VAD. TTS flags are recorded but do not imply a clip is TTS-ready. Tests use synthetic tones, not speech. No trained model is included.
+## Remaining limitations
+Neural VAD for clip creation, diarization, transcript review UI, speaker-disjoint evaluation splits, acoustic near-duplicate detection, TTS preparation and deployment remain separate work. The original quiet-gap heuristic can cut words, retain silence or include multiple speakers. The VTT preparer adds whole-cue boundaries and conservative exclusions, but does not establish acoustic alignment. TTS flags do not imply a clip is TTS-ready. Test fixtures include synthetic tones; real training results and private model exports belong in their run artifacts, not in this repository.
 
-## Next milestone
-Benchmark CPU transcription on a small authorized Hinglish speech sample; add a consistent Roman-Hinglish label policy and speaker/source-disjoint held-out test data before fine-tuning Whisper. Select a TTS base and consented clean voice dataset separately. Training will target free GPU sessions with resumable checkpoints.
+## Next quality milestone
+Correct a held-out speech evaluation set, review acoustic alignment and speakers, and establish a consistent Roman-Hinglish label policy if that output is desired. Select a TTS base and a clean intended-voice dataset separately. Training supports resumable checkpoints on CPU and compatible CUDA devices; free cloud GPU availability is not guaranteed.
 
 ## V0.1 — SARA Data Engine
 
@@ -29,4 +37,4 @@ python data_engine.py report data/run01/processed/labels.jsonl
 python -m unittest discover -s tests -v
 ```
 
-Use --device cuda on a compatible GPU with the required CTranslate2 CUDA libraries, or CPU as fallback. Optional --language hi or en forces a language; default auto detection. The initial model is multilingual Whisper Small. All generated transcripts are unreviewed pseudo-labels; no Roman normalization or real code-switch classifier yet. Mixed scripts are a review hint only. VAD is used during transcription, not to create speaker-separated clips. No model training or TTS export yet. Keep original audio for TTS; do not upload private voice data or rights documents to this public repo.
+Use --device cuda on a compatible GPU with the required CTranslate2 CUDA libraries, or CPU as fallback. Optional --language hi or en forces a language; default auto detection. The transcription engine defaults to multilingual Whisper Small. All generated transcripts are unreviewed pseudo-labels; no Roman normalization or real code-switch classifier yet. Mixed scripts are a review hint only. VAD is used during transcription, not to create speaker-separated clips. Model training is implemented separately under training/; TTS export is not implemented. Keep original audio for TTS; do not upload private voice data or rights documents to this public repo.

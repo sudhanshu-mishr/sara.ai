@@ -1,0 +1,9 @@
+# Install a suitable PyTorch build first. The CPU pilot was designed for
+# torch==2.8.0 from https://download.pytorch.org/whl/cpu.
+# Keep a GPU notebook's compatible CUDA build; do not install the CPU wheel there.
+transformers==4.57.6
+peft==0.18.1
+accelerate==1.12.0
+numpy==2.2.6
+soundfile==0.13.1
+jiwer==4.0.0
