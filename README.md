@@ -10,6 +10,10 @@ The training code preserves the source label script. Hindi-script captions do no
 
 Training authorization must be supplied explicitly with its basis. A user declaration and verified documentary evidence are distinct statuses. The scripts do not authenticate rights documents or infer TTS voice permission from STT permission. Keep audio, captions, permission documents and trained weights outside this public repository.
 
+### Separate pretrained CPU reference
+
+[STT_BASELINE.md](STT_BASELINE.md) documents a pinned Whisper-small/CTranslate2 CPU transcription path. It uses existing pretrained weights and is separate from the custom LoRA training. The bounded fixed-Hindi diagnostic also found substantial recognition errors and repetition. Treat it as a reproducible reference implementation while building a reviewed evaluation set; successful inference execution alone does not establish usable Hinglish recognition.
+
 ## Hindi speech output
 
 See [TTS.md](TTS.md) for the local CPU text-to-speech baseline using Kokoro-82M and its existing `hf_alpha` Hindi voice. The model and voice are pinned to an immutable revision and verified by checksums. Model weights carry the publisher's Apache-2.0 declaration. The synthesis command uses local assets and preserves the supplied text; Hindi-script and literal mixed-script inputs have separate example recordings in the private delivery.

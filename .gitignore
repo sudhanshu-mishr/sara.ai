@@ -20,3 +20,7 @@ permissions.local.json
 .venv-tts/
 tts_models/
 tts_outputs/
+*.bin
+.venv-stt-baseline/
+stt_models/
+stt_outputs/

@@ -1,0 +1,8 @@
+# Pretrained CPU inference only; separate from the custom STT training runtime.
+faster-whisper==1.2.1
+ctranslate2==4.9.2
+huggingface-hub==0.36.2
+numpy==2.2.6
+av==19.0.2
+tokenizers==0.23.3
+onnxruntime==1.32.0
