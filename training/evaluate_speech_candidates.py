@@ -24,12 +24,14 @@ try:
                                     is_weak, json_digest, load_manifest,
                                     selected_digest, utc_now, write_json)
     from .transcribe import read_adapter_reference
+    from .whisper_suppression import apply_suppression_policy
 except ImportError:
     from asr_metrics import normalize_text, score_predictions
     from train_whisper_lora import (configure_whisper_tokenizer, file_digest,
                                    is_weak, json_digest, load_manifest,
                                    selected_digest, utc_now, write_json)
     from transcribe import read_adapter_reference
+    from whisper_suppression import apply_suppression_policy
 
 
 SCHEMA = "sara.whisper_candidate_evaluation.v1"
@@ -147,6 +149,8 @@ def build_parser():
     parser.add_argument("--language", choices=("hi", "hindi"), default="hi")
     parser.add_argument("--generation-max-new-tokens", type=int, default=256)
     parser.add_argument("--cpu-threads", type=int, default=8)
+    parser.add_argument("--suppression-policy", choices=("checkpoint", "whisper-standard-v1"),
+                        default="checkpoint", help="Keep checkpoint suppression, or opt into the pinned upstream 88-token policy")
     parser.add_argument("--allow-weak-labels", action="store_true")
     parser.add_argument("--check-only", action="store_true",
                         help="Validate manifest/audio and print hashes without loading any model")
@@ -252,6 +256,8 @@ def load_candidate(args):
     generation.min_length = 0
     generation.min_new_tokens = 0
     generation.forced_eos_token_id = None
+    metadata["suppression_policy"] = apply_suppression_policy(
+        generation, processor.tokenizer, model.config, args.suppression_policy)
     return model, processor, generation, prefix, metadata
 
 
@@ -259,7 +265,8 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     rows, data = preflight(args)
     if args.check_only:
-        print(json.dumps({"event": "preflight_complete", "purpose": args.purpose, "data": data},
+        print(json.dumps({"event": "preflight_complete", "purpose": args.purpose, "data": data,
+                          "suppression_policy_requested": args.suppression_policy},
                          ensure_ascii=False, allow_nan=False))
         return 0
     if args.output_dir.exists():
@@ -273,6 +280,7 @@ def main(argv=None):
     torch.manual_seed(42)
     started = utc_now()
     model, processor, generation, prefix, metadata = load_candidate(args)
+    suppression_policy = metadata.pop("suppression_policy")
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=False)
     run = {"schema": SCHEMA, "purpose": args.purpose, "status": "running",
@@ -280,9 +288,10 @@ def main(argv=None):
            "device": "cpu", "dtype": "float32", "cpu_threads": args.cpu_threads,
            "prefix_token_ids": prefix, "prefix_tokens": processor.tokenizer.convert_ids_to_tokens(prefix),
            "decoding": generation.to_dict(), "temperature": 0.0,
+           "suppression_policy": suppression_policy,
            "packages": {name: importlib.metadata.version(name) for name in ("torch", "transformers", "peft", "soundfile")},
            "source_sha256": {name: file_digest(Path(__file__).parent / name) for name in (
-               "evaluate_speech_candidates.py", "asr_metrics.py", "train_whisper_lora.py")},
+               "evaluate_speech_candidates.py", "asr_metrics.py", "train_whisper_lora.py", "whisper_suppression.py")},
            "interpretation": "agreement with supplied publisher/reviewed references; no new human review claimed"}
     write_json(output / "run.json", run)
     predictions = []

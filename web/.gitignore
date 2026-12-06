@@ -3,3 +3,5 @@ dist/
 *.tsbuildinfo
 *.local
 public/onnx/
+public/models/speech/
+.speech-model-assembly-*/

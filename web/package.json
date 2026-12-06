@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/copy-runtime.mjs",
+    "predev": "node scripts/copy-runtime.mjs && node scripts/assemble-speech-model.mjs",
     "dev": "vite --host 127.0.0.1",
-    "prebuild": "node scripts/copy-runtime.mjs && node scripts/check-model-assets.mjs",
+    "prebuild": "node scripts/copy-runtime.mjs && node scripts/check-model-assets.mjs && node scripts/assemble-speech-model.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-strip-types --test tests/*.test.ts"
