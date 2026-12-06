@@ -19,6 +19,27 @@ SAMPLE_RATE = 16000
 MAX_SECONDS = 30.0
 
 
+def format_transcript(text: str, output_script: str = "native") -> str:
+    """Format display text only; native remains the helper default."""
+    if output_script == "native":
+        return text
+    if output_script != "roman_hinglish":
+        raise ValueError(f"Unsupported output script: {output_script}")
+    repository_root = str(Path(__file__).resolve().parents[1])
+    if repository_root not in sys.path:
+        sys.path.insert(0, repository_root)
+    try:
+        from stt.romanize import romanize_text
+        return romanize_text(text)
+    except ImportError as error:
+        raise ValueError(
+            "Roman Hinglish formatting needs requirements-romanization.txt. "
+            "Install it, or choose --output-script native for the original script."
+        ) from error
+    except RuntimeError as error:
+        raise ValueError(f"{error} Alternatively, use --output-script native.") from error
+
+
 def decode_short_audio(path: Path):
     """Decode a bounded probe, rejecting any audio beyond the supported window."""
     import numpy as np
@@ -94,6 +115,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cpu-threads", type=int, default=4)
     parser.add_argument("--max-new-tokens", type=int, default=440)
     parser.add_argument("--format", choices=["json", "text"], default="json")
+    parser.add_argument("--output-script", choices=["roman_hinglish", "native"],
+                        default="roman_hinglish",
+                        help="Display script (default: roman_hinglish); JSON always retains raw_text.")
     parser.add_argument("--output", type=Path, help="Optional output file; otherwise print to stdout.")
     return parser
 
@@ -173,10 +197,14 @@ def main(argv: list[str] | None = None) -> int:
     # Whisper's plain tensor output strips the prompt and EOS. The structured
     # result preserves EOS, which is needed for the truncation diagnostic.
     generated = generated_output.sequences
-    transcript = processor.batch_decode(generated, skip_special_tokens=True)[0].strip()
+    raw_text = processor.batch_decode(generated, skip_special_tokens=True)[0].strip()
+    transcript = format_transcript(raw_text, args.output_script)
     ended_with_eos = int(generated[0, -1]) == int(model.config.eos_token_id)
     result = {
         "text": transcript,
+        "raw_text": raw_text,
+        "text_format": args.output_script,
+        "output_script": args.output_script,
         "audio_file": args.audio.name,
         "duration_seconds": round(len(samples) / SAMPLE_RATE, 6),
         "sample_rate": SAMPLE_RATE,

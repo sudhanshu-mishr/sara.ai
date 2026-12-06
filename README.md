@@ -2,11 +2,31 @@
 
 Independent STT/TTS research project. No paid AI APIs. The original ingestion scripts use Python and FFmpeg/ffprobe. The STT training workflow additionally uses PyTorch, Transformers and PEFT.
 
+**Current milestone: Hinglish speech-to-text with Roman Hinglish output.**
+Hindi words should appear in English letters, for example
+`koi baat nahi bhai, hota rehta hai`. TTS work is deferred until the recognizer
+has been evaluated on checked audio and transcripts.
+
 ## Speech-to-text training
 
 See [TRAINING.md](TRAINING.md) for VTT-based data preparation, source-separated evaluation, CPU or CUDA Whisper LoRA training, exact checkpoint resume, and local transcription. The GPU notebook is [notebooks/hinglish_stt_gpu.ipynb](notebooks/hinglish_stt_gpu.ipynb).
 
-The training code preserves the source label script. Hindi-script captions do not automatically produce Roman Hinglish output. Unreviewed automatic captions require an explicit weak-label experiment flag; reported WER/CER against those captions measure caption agreement rather than verified recognition accuracy. Recording-level splits do not imply speaker-disjoint evaluation when a host appears across episodes.
+The training code preserves the source label script. The inference commands now
+default to a separate offline Roman Hinglish formatter, documented in
+[ROMAN_HINGLISH.md](ROMAN_HINGLISH.md). They preserve the exact recognizer result
+as `raw_text`; `--output-script native` returns that original script. Formatting
+does not correct recognition errors or change the model weights.
+
+Unreviewed automatic captions require an explicit weak-label experiment flag;
+reported WER/CER against those captions measure caption agreement rather than
+verified recognition accuracy. Recording-level splits do not imply
+speaker-disjoint evaluation when a host appears across episodes.
+
+See [TRAINING_REVIEW.md](TRAINING_REVIEW.md) to build an offline page for listening
+to four validation clips and correcting their captions. The page preserves the
+original records, requires an explicit review checkbox, and exports a separate
+JSONL file. Correcting these diagnostic examples does not create a new independent
+test set or change any previous evaluation results.
 
 Training authorization must be supplied explicitly with its basis. A user declaration and verified documentary evidence are distinct statuses. The scripts do not authenticate rights documents or infer TTS voice permission from STT permission. Keep audio, captions, permission documents and trained weights outside this public repository.
 
@@ -31,10 +51,27 @@ This TTS baseline uses pretrained weights. It has not been fine-tuned on the pod
 Permission-gated STT ingestion of local media, FFmpeg conversion, quiet-gap segmentation with a 15-second cap, exact normalized-audio deduplication, and draft JSONL generation. No downloading, network requests, GPU or paid APIs.
 
 ## Remaining limitations
-Neural VAD for clip creation, diarization, transcript review UI, speaker-disjoint evaluation splits, acoustic near-duplicate detection, TTS fine-tuning and deployment remain separate work. The original quiet-gap heuristic can cut words, retain silence or include multiple speakers. The VTT preparer adds whole-cue boundaries and conservative exclusions, but does not establish acoustic alignment. TTS flags do not imply a clip is TTS-ready. Test fixtures include synthetic tones; real training results and private model exports belong in their run artifacts, not in this repository.
+Neural VAD for clip creation, diarization, a general dataset review application,
+speaker-disjoint evaluation splits, acoustic near-duplicate detection, TTS
+fine-tuning and deployment remain separate work. The included review page is a
+small offline tool for four diagnostic validation clips. The original quiet-gap
+heuristic can cut words, retain silence or include multiple speakers. The VTT
+preparer adds whole-cue boundaries and conservative exclusions, but does not
+establish acoustic alignment. TTS flags do not imply a clip is TTS-ready. Test
+fixtures include synthetic tones; real training results and private model
+exports belong in their run artifacts, not in this repository.
 
 ## Next quality milestone
-Correct a held-out speech evaluation set, review acoustic alignment and speakers, and establish a consistent Roman-Hinglish label policy if that output is desired. Review the existing Hindi TTS voice on the intended phrases; a custom voice needs a separate clean, authorized dataset. STT training supports resumable checkpoints on CPU and compatible CUDA devices; free cloud GPU availability is not guaranteed.
+Correct a held-out speech evaluation set, review acoustic alignment and speakers,
+and use a consistent Roman Hinglish writing convention. Preserve spoken Hindi
+words in Latin letters and retain existing English words and names. Keep the
+original transcript beside the formatted version, and do not translate or
+invent missing speech. Direct training on Roman Hinglish needs separately
+reviewed labels; the formatter does not establish their correctness.
+Keep a new user recording with its checked transcript separate from training
+while using it to evaluate recognition. STT training supports resumable
+checkpoints on CPU and compatible CUDA devices; free cloud GPU availability is
+not guaranteed. TTS remains a later milestone.
 
 ## V0.1 — SARA Data Engine
 
@@ -48,4 +85,4 @@ python data_engine.py report data/run01/processed/labels.jsonl
 python -m unittest discover -s tests -v
 ```
 
-Use --device cuda on a compatible GPU with the required CTranslate2 CUDA libraries, or CPU as fallback. Optional --language hi or en forces a language; default auto detection. The transcription engine defaults to multilingual Whisper Small. All generated transcripts are unreviewed pseudo-labels; no Roman normalization or real code-switch classifier yet. Mixed scripts are a review hint only. VAD is used during transcription, not to create speaker-separated clips. Model training is implemented separately under training/; TTS export is not implemented. Keep original audio for TTS; do not upload private voice data or rights documents to this public repo.
+Use --device cuda on a compatible GPU with the required CTranslate2 CUDA libraries, or CPU as fallback. Optional --language hi or en forces a language; default auto detection. This original data-engine transcription path defaults to multilingual Whisper Small and retains unreviewed pseudo-labels in the recognizer's script. Roman output formatting is implemented separately for the inference commands described above. There is no validated code-switch classifier; mixed scripts are a review hint only. VAD is used during transcription, not to create speaker-separated clips. Model training is implemented separately under training/; TTS export is not implemented. Keep original audio for TTS; do not upload private voice data or rights documents to this public repo.

@@ -1,4 +1,5 @@
 # Pretrained CPU inference only; separate from the custom STT training runtime.
+-r requirements-romanization.txt
 faster-whisper==1.2.1
 ctranslate2==4.9.2
 huggingface-hub==0.36.2

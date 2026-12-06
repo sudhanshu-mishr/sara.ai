@@ -1,6 +1,7 @@
 # Install a suitable PyTorch build first. The CPU pilot was designed for
 # torch==2.8.0 from https://download.pytorch.org/whl/cpu.
 # Keep a GPU notebook's compatible CUDA build; do not install the CPU wheel there.
+-r requirements-romanization.txt
 transformers==4.57.6
 peft==0.18.1
 accelerate==1.12.0

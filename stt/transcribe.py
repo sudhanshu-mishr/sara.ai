@@ -30,6 +30,42 @@ DECODE_OPTIONS = {
 }
 
 
+def format_transcript(text: str, output_script: str = "native") -> str:
+    """Convert only display text; do not change the model or decoding options."""
+    if output_script == "native":
+        return text
+    if output_script != "roman_hinglish":
+        raise ValueError(f"Unsupported output script: {output_script}")
+    repository_root = str(Path(__file__).resolve().parents[1])
+    if repository_root not in sys.path:
+        sys.path.insert(0, repository_root)
+    try:
+        from stt.romanize import romanize_text
+        return romanize_text(text)
+    except ImportError as error:
+        raise ValueError(
+            "Roman Hinglish formatting needs requirements-romanization.txt. "
+            "Install it, or choose --output-script native for the original script."
+        ) from error
+    except RuntimeError as error:
+        raise ValueError(f"{error} Alternatively, use --output-script native.") from error
+
+
+def format_result(result: dict, output_script: str = "native") -> dict:
+    """Return a formatted copy; callers' native predictions remain untouched."""
+    raw_text = result.get("raw_text", result["text"])
+    formatted = dict(result)
+    formatted.update({"raw_text": raw_text,
+                      "text": format_transcript(raw_text.strip(), output_script),
+                      "text_format": output_script, "output_script": output_script})
+    formatted["segments"] = []
+    for segment in result.get("segments", []):
+        raw_segment = segment.get("raw_text", segment["text"])
+        formatted["segments"].append({**segment, "raw_text": raw_segment,
+                                      "text": format_transcript(raw_segment, output_script)})
+    return formatted
+
+
 def decode_short_audio(path: Path):
     import numpy as np
     if not path.is_file():
@@ -75,6 +111,7 @@ def load_model(model_dir: Path, threads: int = 2):
 
 
 def transcribe_audio(model, audio: Path) -> dict:
+    """Return native ASR text for existing metric callers; CLI formatting is separate."""
     started = time.perf_counter()
     samples = decode_short_audio(audio)
     decode_seconds = time.perf_counter() - started
@@ -84,11 +121,14 @@ def transcribe_audio(model, audio: Path) -> dict:
     segments = list(stream)
     inference_seconds = time.perf_counter() - inference_started
     duration = len(samples) / 16000
+    raw_text = "".join(segment.text for segment in segments).strip()
     return {
         "audio_file": audio.name, "audio_sha256": sha256_file(audio),
         "duration_seconds": duration,
-        "text": "".join(segment.text for segment in segments).strip(),
+        "text": raw_text, "raw_text": raw_text,
+        "text_format": "native", "output_script": "native",
         "segments": [{"start": segment.start, "end": segment.end, "text": segment.text,
+                      "raw_text": segment.text,
                       "avg_logprob": segment.avg_logprob, "compression_ratio": segment.compression_ratio,
                       "no_speech_prob": segment.no_speech_prob} for segment in segments],
         "audio_decode_seconds": decode_seconds, "inference_seconds": inference_seconds,
@@ -103,12 +143,15 @@ def main(argv=None):
     parser.add_argument("--audio", type=Path, required=True)
     parser.add_argument("--threads", type=int, choices=[1, 2], default=2)
     parser.add_argument("--format", choices=["json", "text"], default="json")
+    parser.add_argument("--output-script", choices=["roman_hinglish", "native"],
+                        default="roman_hinglish",
+                        help="Display script (default: roman_hinglish); raw_text retains exact ASR output.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     if args.output and args.output.exists():
         raise FileExistsError(f"Refusing to overwrite {args.output}")
     model, manifest, timings = load_model(args.model_dir, args.threads)
-    result = transcribe_audio(model, args.audio)
+    result = format_result(transcribe_audio(model, args.audio), args.output_script)
     result.update({"schema": "sara.pretrained_stt.v1",
                    "created_at_utc": datetime.now(timezone.utc).isoformat(),
                    "model_id": manifest["model_id"], "model_revision": manifest["revision"],

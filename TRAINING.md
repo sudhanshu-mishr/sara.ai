@@ -151,9 +151,17 @@ Hinglish speech may be transcribed in Devanagari, Latin letters, or a mixture.
 The current Hindi automatic-caption collection is mostly Devanagari, including
 English words written phonetically in that script. That is a label convention,
 not a measurement of how much English was spoken. This workflow preserves those
-labels and uses the Hindi transcription prompt. It does not create Roman Hinglish
-labels or a new Hinglish language token. Establish a reviewed writing convention
-before promising a particular output script.
+labels and uses the Hindi transcription prompt. It does not create reviewed
+Roman Hinglish training labels or a new Hinglish language token.
+
+The inference commands default to a separate **Roman Hinglish output formatter**:
+`कोई बात नहीं भाई` becomes `koi baat nahi bhai`. Existing Latin-script words are
+preserved, and Hindi words are transliterated with a small style dictionary and
+an offline fallback. See [ROMAN_HINGLISH.md](ROMAN_HINGLISH.md). The native
+recognition result remains available as `raw_text` and through
+`--output-script native`. This change does not alter old datasets, model weights,
+decoding settings, or evaluation metrics. A future direct-to-Roman training run
+needs its own reviewed labels and declared evaluation convention.
 
 ## 4. Benchmark and train on CPU
 
@@ -265,9 +273,16 @@ base is not cached, it downloads that exact public checkpoint; add
 base revision requires `--base-revision <exact_commit>`. Local merged exports do
 not need the base-model download.
 
+By default, `text` and plain-text output use Roman Hinglish. Select
+`--output-script native` for the original recognized script. JSON always retains
+`raw_text` so the display conversion can be checked independently of recognition.
+The formatter uses the CPU and makes no network requests during conversion.
+
 The command decodes audio to mono 16 kHz, supports at most 30 seconds, and rejects
-longer input rather than silently transcribing only its beginning. It performs
-transcription, not translation. Its JSON output flags generation that ends without
+longer input rather than silently transcribing only its beginning. It requests
+transcription; the model can still make omissions or unwanted language changes.
+Romanization cannot recover words the recognizer missed or translated.
+Its JSON output flags generation that ends without
 an end-of-transcript token. Review generated text, particularly for silence or
 noise; the command does not implement streaming, wake-word detection, or device
 actions.

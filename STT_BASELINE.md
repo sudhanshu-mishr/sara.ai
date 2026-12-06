@@ -101,9 +101,16 @@ audio and model hashes, runtime package versions, decoding time, and inference
 time. The segment scores are model diagnostics, not verified confidence that
 the recognized words are correct.
 
-Hindi prompting does not guarantee Roman Hinglish output. English words can be
-written in Latin letters or phonetically in Devanagari. This wrapper does not
-translate, transliterate, or rewrite the recognized text.
+The CLI now defaults to `--output-script roman_hinglish`. It converts recognized
+Hindi words to English letters while preserving existing Latin-script words.
+The separate formatter is described in [ROMAN_HINGLISH.md](ROMAN_HINGLISH.md).
+JSON retains `raw_text` and the original segment text, alongside formatted text;
+`--output-script native` returns the original script. The Python
+`transcribe_audio` function keeps its raw-output default for diagnostic callers.
+
+This is an output-format change. The model, decoder settings, earlier predictions
+and earlier evaluation scores are unchanged. Formatting does not fix incorrect
+words, omissions, repetition, or a model's unwanted translation into English.
 
 ## How the bounded baseline was evaluated
 
