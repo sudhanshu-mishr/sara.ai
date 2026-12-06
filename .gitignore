@@ -24,3 +24,6 @@ tts_outputs/
 .venv-stt-baseline/
 stt_models/
 stt_outputs/
+.venv-romanizer/
+model_assets/
+runs/

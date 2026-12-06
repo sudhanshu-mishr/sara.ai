@@ -7,6 +7,8 @@ or transcript correction. Original non-Devanagari characters are copied exactly.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
+from dataclasses import dataclass
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -30,10 +32,113 @@ class RomanizationError(ValueError):
     """A word could not be converted without silently discarding characters."""
 
 
+@dataclass(frozen=True)
+class _PhraseRule:
+    source: tuple[str, ...]
+    target: tuple[str, ...]
+
+
 def _devanagari_word_character(character: str) -> bool:
     codepoint = ord(character)
     in_block = 0x0900 <= codepoint <= 0x097F or 0xA8E0 <= codepoint <= 0xA8FF
     return in_block and unicodedata.category(character).startswith(("L", "M"))
+
+
+def _canonical_word(word: str) -> str:
+    return unicodedata.normalize("NFC", "".join(c for c in word if c not in _JOINERS))
+
+
+def _word_end(text: str, start: int) -> int:
+    end = start + 1
+    while end < len(text):
+        if _devanagari_word_character(text[end]):
+            end += 1
+        elif text[end] in _JOINERS:
+            following = end
+            while following < len(text) and text[following] in _JOINERS:
+                following += 1
+            if following < len(text) and _devanagari_word_character(text[following]):
+                end = following
+            else:
+                break
+        else:
+            break
+    return end
+
+
+def _identifier_character(character: str) -> bool:
+    return (character == "_" or character in _JOINERS or
+            unicodedata.category(character).startswith(("L", "M", "N")))
+
+
+def _parse_phrase_rules(raw_json: str) -> tuple[_PhraseRule, ...]:
+    def unique_pairs(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise RomanizationError("Duplicate source phrase in Roman Hinglish phrase configuration.")
+            result[key] = value
+        return result
+
+    try:
+        source = json.loads(raw_json, object_pairs_hook=unique_pairs)
+    except json.JSONDecodeError as error:
+        raise RomanizationError("Roman Hinglish phrase configuration must be valid JSON.") from error
+    if not isinstance(source, dict):
+        raise RomanizationError("Roman Hinglish phrases must be a JSON object mapping source phrases to target phrases.")
+    rules, seen = [], set()
+    for original, target in source.items():
+        if not isinstance(original, str) or not isinstance(target, str):
+            raise RomanizationError("Phrase sources and targets must be strings.")
+        words, outputs = original.split(), target.split()
+        if (len(words) < 2 or original != " ".join(words) or target != " ".join(outputs)):
+            raise RomanizationError("Configure phrases with at least two source words and one space between tokens.")
+        if len(words) != len(outputs) or not all(_ASCII_WORD.fullmatch(word) for word in outputs):
+            raise RomanizationError("Phrase targets need the same token count and ASCII letters only.")
+        for word in words:
+            if (not all(_devanagari_word_character(c) or c in _JOINERS for c in word) or
+                    not any(_devanagari_word_character(c) and unicodedata.category(c).startswith("L") for c in word) or
+                    word[0] in _JOINERS or word[-1] in _JOINERS):
+                raise RomanizationError("Phrase source tokens must contain only complete Devanagari words.")
+        canonical = tuple(_canonical_word(word) for word in words)
+        if canonical in seen:
+            raise RomanizationError("Canonically equivalent source phrases must be configured only once.")
+        seen.add(canonical)
+        rules.append(_PhraseRule(canonical, tuple(outputs)))
+    return tuple(sorted(rules, key=lambda rule: (-len(rule.source), rule.source)))
+
+
+@lru_cache(maxsize=1)
+def _phrase_rules() -> tuple[_PhraseRule, ...]:
+    path = Path(__file__).with_name("roman_hinglish_phrases.json")
+    return _parse_phrase_rules(path.read_text(encoding="utf-8"))
+
+
+def _match_phrase(text: str, start: int, first_end: int) -> tuple[int, str] | None:
+    if start and _identifier_character(text[start - 1]):
+        return None
+    first = _canonical_word(text[start:first_end])
+    for rule in _phrase_rules():
+        if rule.source[0] != first:
+            continue
+        cursor, separators = first_end, []
+        for expected in rule.source[1:]:
+            separator_start = cursor
+            while cursor < len(text) and text[cursor].isspace():
+                cursor += 1
+            if cursor == separator_start or cursor == len(text) or not _devanagari_word_character(text[cursor]):
+                break
+            separators.append(text[separator_start:cursor])
+            end = _word_end(text, cursor)
+            if _canonical_word(text[cursor:end]) != expected:
+                break
+            cursor = end
+        else:
+            if cursor < len(text) and _identifier_character(text[cursor]):
+                continue
+            converted = rule.target[0] + "".join(separator + word for separator, word in zip(separators, rule.target[1:]))
+            return cursor, converted
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -71,7 +176,7 @@ def _engine():
 def _romanize_word(word: str) -> str:
     # Normalize only the Devanagari word. Normalizing the whole transcript would
     # also change existing Latin text, URLs or combining-accent spellings.
-    canonical = unicodedata.normalize("NFC", "".join(c for c in word if c not in _JOINERS))
+    canonical = _canonical_word(word)
     preferred = _lexicon().get(canonical)
     if preferred is not None:
         return preferred
@@ -87,22 +192,29 @@ def _romanize_word(word: str) -> str:
     return converted.lower().replace("c", "ch")
 
 
-def _convert_unprotected(text: str) -> str:
+def _convert_unprotected(text: str, *, word_fallback: Callable[[str], str] | None = None) -> str:
     converted = []
     index = 0
     while index < len(text):
         character = text[index]
         if _devanagari_word_character(character):
-            end = index + 1
-            while end < len(text):
-                if _devanagari_word_character(text[end]):
-                    end += 1
-                elif (text[end] in _JOINERS and end + 1 < len(text) and
-                      _devanagari_word_character(text[end + 1])):
-                    end += 1
-                else:
-                    break
-            converted.append(_romanize_word(text[index:end]))
+            end = _word_end(text, index)
+            phrase = _match_phrase(text, index, end)
+            if phrase is not None:
+                index, value = phrase
+                converted.append(value)
+                continue
+            word = text[index:end]
+            if word_fallback is None:
+                value = _romanize_word(word)
+            else:
+                canonical = _canonical_word(word)
+                value = _lexicon().get(canonical)
+                if value is None:
+                    value = word_fallback(canonical)
+                    if not isinstance(value, str) or not _ASCII_WORD.fullmatch(value):
+                        raise RomanizationError("word_fallback must return one nonempty ASCII-letter token.")
+            converted.append(value)
             index = end
             continue
         if "\u0966" <= character <= "\u096f":
@@ -115,23 +227,29 @@ def _convert_unprotected(text: str) -> str:
     return "".join(converted)
 
 
-def romanize_text(text: str) -> str:
+def romanize_text(text: str, *, word_fallback: Callable[[str], str] | None = None) -> str:
     """Return Roman Hinglish while preserving pre-existing Latin text exactly.
 
     Devanagari words are romanized, Devanagari digits become ASCII digits, and
     danda/double danda become periods. URLs/email addresses are protected in full.
     All other scripts, casing, punctuation and whitespace are copied unchanged.
-    Unknown Hindi spellings are approximations from uroman, not translated words.
+    Explicit source phrases preserve token counts and each original whitespace
+    separator. Unknown Hindi spellings are approximations from uroman, not
+    translated words. An optional experimental word_fallback receives only unknown
+    canonical Devanagari words after configured preferences. Its result must be a
+    nonempty ASCII-letter token and is preserved without further spelling rules.
     """
     if not isinstance(text, str):
         raise TypeError("romanize_text expects a str.")
+    if word_fallback is not None and not callable(word_fallback):
+        raise TypeError("word_fallback must be callable or None.")
     result = []
     start = 0
     for match in _PROTECTED.finditer(text):
-        result.append(_convert_unprotected(text[start:match.start()]))
+        result.append(_convert_unprotected(text[start:match.start()], word_fallback=word_fallback))
         result.append(match.group(0))
         start = match.end()
-    result.append(_convert_unprotected(text[start:]))
+    result.append(_convert_unprotected(text[start:], word_fallback=word_fallback))
     return "".join(result)
 
 

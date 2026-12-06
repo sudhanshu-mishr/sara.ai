@@ -17,6 +17,14 @@ default to a separate offline Roman Hinglish formatter, documented in
 as `raw_text`; `--output-script native` returns that original script. Formatting
 does not correct recognition errors or change the model weights.
 
+The default formatter includes 228 word preferences and six context-specific
+source phrases. A separate, small CPU neural transliteration experiment is
+documented in [ROMANIZER_TRAINING.md](ROMANIZER_TRAINING.md), using 184 reviewed
+word pairs for adaptation and 44 held-out word pairs. Its labels express a chosen
+Roman spelling style; they are not checked speech transcripts. The experiment
+uses an isolated environment and does not change the default STT model or its
+dependency versions.
+
 Unreviewed automatic captions require an explicit weak-label experiment flag;
 reported WER/CER against those captions measure caption agreement rather than
 verified recognition accuracy. Recording-level splits do not imply
