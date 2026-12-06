@@ -34,7 +34,9 @@ except ImportError:
     from asr_metrics import score_predictions
 
 
-SCHEMA = "sara.whisper_lora_training.v1"
+SCHEMA = "sara.whisper_lora_training.v2"
+FEATURE_CACHE_SCHEMA = "sara.whisper_16k_30s_features.v2"
+LABEL_PREFIX_POLICY = "explicit_language_transcribe_no_timestamps.v1"
 REVIEWED_LABELS = {"reviewed", "human_reviewed", "verified", "corrected", "human_corrected"}
 VERIFIED_ALIGNMENT = {"checked", "verified", "human_verified", "reviewed"}
 
@@ -161,6 +163,38 @@ def selected_digest(rows):
     return json_digest([{k: v for k, v in r.items() if k != "_audio_absolute"} for r in rows])
 
 
+def validate_label_prefix(labels, prefix_tokens, eos_token_id, context="transcript"):
+    """Check actual token IDs, including cached labels, before teacher forcing."""
+    tokens = labels.tolist() if hasattr(labels, "tolist") else list(labels)
+    prefix = list(prefix_tokens)
+    if len(tokens) <= len(prefix) or tokens[:len(prefix)] != prefix:
+        raise ValueError(f"{context}: label prefix does not match the configured language/task. "
+                         f"Expected {prefix}, got {tokens[:len(prefix)]}. "
+                         "Rebuild stale feature caches with the current trainer.")
+    if tokens[-1] != eos_token_id:
+        raise ValueError(f"{context}: labels must end with the tokenizer EOS token")
+
+
+def configure_whisper_tokenizer(tokenizer, language, decoder_start_token_id):
+    """Synchronize the fast tokenizer backend, not just its Python attributes.
+
+    WhisperTokenizerFast can load a serialized post-processor that omits the
+    language/task even when from_pretrained receives both keyword arguments.
+    set_prefix_tokens rebuilds that post-processor. Verify a real encoding so a
+    future tokenizer change cannot silently reintroduce mismatched labels.
+    """
+    tokenizer.set_prefix_tokens(language=language, task="transcribe", predict_timestamps=False)
+    prefix = list(tokenizer.prefix_tokens)
+    if (len(prefix) != 4 or prefix[0] != decoder_start_token_id or
+        tokenizer.convert_ids_to_tokens(prefix[-2:]) != ["<|transcribe|>", "<|notimestamps|>"]):
+        raise ValueError(f"Unexpected Whisper language/transcription prefix: {prefix}")
+    actual = tokenizer("", add_special_tokens=True).input_ids
+    validate_label_prefix(actual, prefix, tokenizer.eos_token_id, "Tokenizer encoding check")
+    if actual != prefix + [tokenizer.eos_token_id]:
+        raise ValueError("Tokenizer encoding check: an empty transcript has unexpected tokens")
+    return prefix
+
+
 def filter_label_lengths(rows, tokenizer, decoder_start_token_id, maximum, skip_oversized=False):
     """Reject complete examples rather than silently truncate their transcripts."""
     accepted, rejected = [], []
@@ -282,7 +316,9 @@ def train(args):
         resume = args.resume.resolve()
         old_meta = json.loads((resume / "checkpoint_metadata.json").read_text())
         if old_meta.get("schema") != SCHEMA:
-            raise ValueError("Unsupported checkpoint schema")
+            raise ValueError(f"Unsupported checkpoint schema: {old_meta.get('schema')!r}. "
+                             "The v2 trainer verifies language/task label prefixes; start a fresh "
+                             "run rather than resuming a checkpoint with the old label policy.")
         if old_meta["manifest_sha256"] != manifest_hashes:
             raise ValueError("Checkpoint manifest hashes differ from the requested manifests")
         resume_step = old_meta["training_state"]["completed_steps"]
@@ -304,7 +340,9 @@ def train(args):
         args.model_name, revision=resolved_revision, language=args.language, task="transcribe",
         trust_remote_code=False, token=False, cache_dir=args.model_cache,
         local_files_only=args.local_files_only)
-    prefix_length = len(processor.tokenizer.prefix_tokens)
+    label_prefix_tokens = configure_whisper_tokenizer(
+        processor.tokenizer, args.language, base.config.decoder_start_token_id)
+    prefix_length = len(label_prefix_tokens)
     if args.generation_max_new_tokens + prefix_length > base.config.max_target_positions:
         raise ValueError(f"--generation-max-new-tokens plus the {prefix_length}-token prompt must be "
                          f"<= {base.config.max_target_positions}")
@@ -370,6 +408,11 @@ def train(args):
     config = {"schema": SCHEMA, "model_name": args.model_name,
               "requested_revision": args.revision, "resolved_model_revision": resolved_revision,
               "processor_revision": resolved_revision, "language": args.language,
+              "label_prefix_policy": LABEL_PREFIX_POLICY,
+              "label_prefix_token_ids": label_prefix_tokens,
+              "label_prefix_tokens": processor.tokenizer.convert_ids_to_tokens(label_prefix_tokens),
+              "label_eos_token_id": processor.tokenizer.eos_token_id,
+              "feature_cache_schema": FEATURE_CACHE_SCHEMA,
               "lora_scope": scope, "lora_r": args.lora_r, "lora_alpha": args.lora_alpha,
               "lora_dropout": args.lora_dropout, "batch_size": args.batch_size,
               "gradient_accumulation_steps": args.gradient_accumulation_steps,
@@ -406,10 +449,15 @@ def train(args):
             key = json_digest({"clip": row["id"], "path": str(p), "size": stat.st_size,
                                "mtime_ns": stat.st_mtime_ns, "text": row["text"],
                                "model": args.model_name, "revision": resolved_revision,
-                               "language": args.language, "features": "whisper_16k_30s_v1"})
+                               "language": args.language, "features": FEATURE_CACHE_SCHEMA,
+                               "label_prefix_token_ids": label_prefix_tokens,
+                               "label_eos_token_id": processor.tokenizer.eos_token_id})
             cached = cache / (key + ".pt")
             if cached.is_file():
-                return torch.load(cached, map_location="cpu", weights_only=True)
+                result = torch.load(cached, map_location="cpu", weights_only=True)
+                validate_label_prefix(result["labels"], label_prefix_tokens,
+                                      processor.tokenizer.eos_token_id, f"Cached labels in {cached}")
+                return result
             array, sample_rate = sf.read(p, dtype="float32", always_2d=False)
             if sample_rate != 16000 or array.ndim != 1:
                 raise ValueError(f"{row['id']}: expected mono 16 kHz prepared audio")
@@ -420,6 +468,8 @@ def train(args):
             features = processor.feature_extractor(array, sampling_rate=16000,
                          return_attention_mask=True, return_tensors="pt")
             labels = processor.tokenizer(row["text"]).input_ids
+            validate_label_prefix(labels, label_prefix_tokens, processor.tokenizer.eos_token_id,
+                                  f"Transcript {row['id']}")
             if len(labels) - int(labels[0] == base.config.decoder_start_token_id) > base.config.max_target_positions:
                 raise ValueError(f"{row['id']}: transcript exceeds decoder token limit")
             result = {"input_features": features.input_features[0],
@@ -486,6 +536,7 @@ def train(args):
         except importlib.metadata.PackageNotFoundError:
             packages[name] = None
     runtime = {"started_at_utc": invocation_started_at, "python": sys.version,
+               "training_code_sha256": file_digest(__file__),
                "platform": platform.platform(), "packages": packages, "device": device,
                "torch_threads": torch.get_num_threads(), "cuda_version": torch.version.cuda,
                "gpu_name": torch.cuda.get_device_name(0) if device == "cuda" else None,
