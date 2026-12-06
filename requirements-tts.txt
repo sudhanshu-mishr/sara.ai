@@ -1,0 +1,11 @@
+# Install a suitable PyTorch build first. The verified CPU baseline uses
+# torch==2.8.0 from https://download.pytorch.org/whl/cpu.
+# Keep this TTS environment separate from STT training.
+kokoro==0.9.4
+misaki[en]==0.9.4
+espeakng-loader==0.2.4
+phonemizer-fork==3.3.2
+numpy==2.2.6
+soundfile==0.13.1
+transformers==4.57.6
+huggingface-hub==0.36.2

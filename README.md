@@ -10,7 +10,14 @@ The training code preserves the source label script. Hindi-script captions do no
 
 Training authorization must be supplied explicitly with its basis. A user declaration and verified documentary evidence are distinct statuses. The scripts do not authenticate rights documents or infer TTS voice permission from STT permission. Keep audio, captions, permission documents and trained weights outside this public repository.
 
+## Hindi speech output
+
+See [TTS.md](TTS.md) for the local CPU text-to-speech baseline using Kokoro-82M and its existing `hf_alpha` Hindi voice. The model and voice are pinned to an immutable revision and verified by checksums. Model weights carry the publisher's Apache-2.0 declaration. The synthesis command uses local assets and preserves the supplied text; Hindi-script and literal mixed-script inputs have separate example recordings in the private delivery.
+
+This TTS baseline uses pretrained weights. It has not been fine-tuned on the podcast recordings. Hindi pronunciation and English words within Hindi sentences still need listening review for the intended application.
+
 ## Original ingestion workflow
+
 1. Copy `manifest.example.jsonl` to `manifest.jsonl`. Replace the example path with a local, lawfully acquired recording. Record actual license/consent evidence and set permission flags only when supported. Free-to-watch is not sufficient. TTS permission is separate and must cover intended synthetic voice use. The script trusts human-reviewed flags; it cannot authenticate rights evidence.
 2. Run `python3 pipeline.py manifest.jsonl output`.
 3. Inspect `output/draft.jsonl` and `output/audio/`. Each clip is mono 16 kHz PCM. Each row has provenance and empty transcript fields. This output is NOT training-ready.
@@ -20,10 +27,10 @@ Training authorization must be supplied explicitly with its basis. A user declar
 Permission-gated STT ingestion of local media, FFmpeg conversion, quiet-gap segmentation with a 15-second cap, exact normalized-audio deduplication, and draft JSONL generation. No downloading, network requests, GPU or paid APIs.
 
 ## Remaining limitations
-Neural VAD for clip creation, diarization, transcript review UI, speaker-disjoint evaluation splits, acoustic near-duplicate detection, TTS preparation and deployment remain separate work. The original quiet-gap heuristic can cut words, retain silence or include multiple speakers. The VTT preparer adds whole-cue boundaries and conservative exclusions, but does not establish acoustic alignment. TTS flags do not imply a clip is TTS-ready. Test fixtures include synthetic tones; real training results and private model exports belong in their run artifacts, not in this repository.
+Neural VAD for clip creation, diarization, transcript review UI, speaker-disjoint evaluation splits, acoustic near-duplicate detection, TTS fine-tuning and deployment remain separate work. The original quiet-gap heuristic can cut words, retain silence or include multiple speakers. The VTT preparer adds whole-cue boundaries and conservative exclusions, but does not establish acoustic alignment. TTS flags do not imply a clip is TTS-ready. Test fixtures include synthetic tones; real training results and private model exports belong in their run artifacts, not in this repository.
 
 ## Next quality milestone
-Correct a held-out speech evaluation set, review acoustic alignment and speakers, and establish a consistent Roman-Hinglish label policy if that output is desired. Select a TTS base and a clean intended-voice dataset separately. Training supports resumable checkpoints on CPU and compatible CUDA devices; free cloud GPU availability is not guaranteed.
+Correct a held-out speech evaluation set, review acoustic alignment and speakers, and establish a consistent Roman-Hinglish label policy if that output is desired. Review the existing Hindi TTS voice on the intended phrases; a custom voice needs a separate clean, authorized dataset. STT training supports resumable checkpoints on CPU and compatible CUDA devices; free cloud GPU availability is not guaranteed.
 
 ## V0.1 — SARA Data Engine
 

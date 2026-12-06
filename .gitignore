@@ -16,3 +16,7 @@ feature_cache/
 permissions.local.json
 *.safetensors
 *.pt
+*.pth
+.venv-tts/
+tts_models/
+tts_outputs/
