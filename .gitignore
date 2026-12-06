@@ -7,3 +7,5 @@ output/
 data/
 checkpoints/
 .env
+
+sources.jsonl

@@ -87,7 +87,7 @@ def prepare(manifest, output):
             for i,(start,end) in enumerate(segments(normalized)):
                 clip = folder / f'{i:05}.wav'
                 run('ffmpeg', '-v', 'error', '-y', '-ss', str(start), '-i', str(normalized), '-t', str(end-start), '-c:a', 'pcm_s16le', str(clip))
-                records.append({'audio': clip.relative_to(output).as_posix(), 'source_id': source['source_id'], 'source_sha256': h, 'start_s': round(start,3), 'end_s': round(end,3), 'speaker_id': source.get('speaker_id'), 'text': '', 'reviewed': False, 'rights_reference': source['rights_reference'], 'tts_allowed': source['tts_allowed']})
+                records.append({'audio': clip.relative_to(output).as_posix(), 'source_id': source['source_id'], 'source_url': source.get('source_url'), 'original_sha256': source.get('original_sha256'), 'source_sha256': h, 'start_s': round(start,3), 'end_s': round(end,3), 'speaker_id': source.get('speaker_id'), 'text': '', 'reviewed': False, 'rights_reference': source['rights_reference'], 'tts_allowed': source['tts_allowed']})
     with (output / 'draft.jsonl').open('w', encoding='utf-8') as f:
         for row in records:
             f.write(json.dumps(row, ensure_ascii=False)+'\n')
