@@ -14,8 +14,12 @@ CPU/WASM q8. This is a pretrained speech model, explicitly labeled in the UI.
 The unsuccessful custom speech-training experiment is not deployed here.
 The selected encoder/merged decoder weigh 76,894,629 bytes; tokenizer/config
 assets bring the initial model download to approximately 80 MB, excluding runtime.
-Audio is transcribed, not translated. Language defaults to automatic detection;
-the user can select Hindi or English. Decode settings are deterministic greedy
+Audio is transcribed, not translated. Language defaults to Hindi for the intended
+Hindi-heavy Hinglish use case; English remains available for English recordings.
+The old automatic-detection option was removed: Transformers.js 3.8.1 falls back
+to English when the language is omitted instead of detecting it.
+This is a decoding preference, not an additional speech-training claim.
+Decode settings are deterministic greedy
 generation, 30-second chunks, 5-second overlap, and at most 440 new tokens per
 chunk. Speech recognition can make mistakes; the original output is retained.
 
@@ -104,14 +108,17 @@ requests. HTTPS is needed for microphone access outside localhost.
 - If speech completes but Roman conversion fails or is canceled, the original
   transcript remains available for editing and download.
 - A repetition heuristic adds a review note without altering a recognized
-  transcript. It is not a calibrated confidence or accuracy score.
+  transcript. Hindi-mode output containing Latin text but no Devanagari also
+  receives a review note because the recognizer may have changed languages.
+  These notes are not calibrated confidence or accuracy scores.
 
 ## Checks
 
-`npm test` runs ten focused checks covering file types and size, known-duration
+`npm test` runs thirteen focused checks covering file types and size, known-duration
 rejection before full PCM allocation, cancellation and media cleanup, a bounded
-metadata timeout, silent/nonfinite samples, valid audio acceptance, and a
-non-rewriting repetition flag. Indefinite recorder metadata falls back to the
+metadata timeout, silent/nonfinite samples, constant DC and effectively silent
+audio rejection, quiet audio acceptance without changing samples, and
+non-rewriting repetition and script-review flags. Indefinite recorder metadata falls back to the
 authoritative decoded-duration check. `npm run build` checks TypeScript and actual model-asset integrity.
 
 The optional real-browser smoke uses Playwright and a real local Roman model:

@@ -65,7 +65,9 @@ self.onmessage = async (event: MessageEvent<{ id: number; action: 'load' | 'tran
     const started = performance.now();
     const raw = await engine(audio!, {
       task: 'transcribe',
-      ...(language === 'auto' ? {} : { language }),
+      // Transformers.js 3.8.1 defaults to English when language is omitted;
+      // it does not implement Whisper language detection. Always be explicit.
+      language,
       chunk_length_s: 30, stride_length_s: 5,
       return_timestamps: false, max_new_tokens: 440,
       do_sample: false, num_beams: 1,

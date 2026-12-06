@@ -53,7 +53,7 @@ async function request<T>(action: 'load' | 'transcribe', audio: Float32Array | u
         reject(new DOMException('Speech processing was canceled.', 'AbortError'));
       };
       options.signal?.addEventListener('abort', onAbort, { once: true });
-      const message = { id, action, audio, language: options.language ?? 'auto' };
+      const message = { id, action, audio, language: options.language ?? 'hindi' };
       instance.postMessage(message, audio ? [audio.buffer as ArrayBuffer] : []);
     });
   } finally {

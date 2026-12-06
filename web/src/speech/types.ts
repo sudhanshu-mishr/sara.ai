@@ -7,7 +7,7 @@ export const SPEECH_MODEL = {
   source: 'https://huggingface.co/onnx-community/whisper-base',
 } as const;
 
-export type SpeechLanguage = 'auto' | 'hindi' | 'english';
+export type SpeechLanguage = 'hindi' | 'english';
 export interface SpeechProgress {
   stage: 'downloading' | 'loading' | 'ready' | 'transcribing';
   message: string;

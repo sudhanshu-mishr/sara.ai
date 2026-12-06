@@ -22,6 +22,30 @@ from visitor recordings or silently add them to a training set.
 - Hinglish speech, accents, noise, names and rapid language switches can produce
   omissions, substitutions or invented words. Romanization cannot repair those
   acoustic errors; the original transcript remains available for inspection.
+- Hindi is now passed explicitly by default. The former Auto option was removed
+  after checking the installed library: Transformers.js 3.8.1 defaults to English
+  when language is omitted; it does not detect the language. The English option
+  remains available. Fixing this setting is not additional acoustic training.
+
+### Deployment follow-up checks, 7 December 2026
+
+The live site converted the requested text to `koi baat nahi bhai, hota rehta hai`
+and `duniya aisi chalti hai`, preserving mixed Latin text and a URL. The full
+audio-to-result path also executed on a 14.96-second, 16 kHz mono diagnostic clip,
+but the explicit-Hindi Base q8 recognizer returned English drift. Successful
+execution therefore does not establish correct speech recognition.
+
+Two bounded alternatives were tested on that same clip with Transformers.js
+3.8.1 and native ONNX Runtime CPU: Base with an fp32 encoder/q8 decoder, and Small
+with q8 encoder/decoder. Both produced severe repetitions and were rejected.
+There was no human-verified reference for this clip, so these observations are
+neither accuracy scores nor evidence of better general Hinglish recognition.
+Native CPU results are not a replacement for browser WASM verification.
+
+The release keeps the existing weights, removes the false Auto setting, rejects
+silent/DC-only input using a conservative centred-RMS check, and adds a review
+note when Hindi-mode recognition returns Latin text without any Devanagari.
+The notes do not rewrite the recognized words or claim calibrated confidence.
 
 ## Trained Roman output
 

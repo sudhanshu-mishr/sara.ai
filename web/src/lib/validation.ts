@@ -20,12 +20,21 @@ export function validateAudioDuration(duration: number): void {
 
 export function validateAudioSamples(audio: Float32Array): void {
   validateAudioDuration(audio.length / SAMPLE_RATE);
-  let peak = 0;
+  let mean = 0;
+  let centeredEnergy = 0;
+  let count = 0;
   for (const sample of audio) {
     if (!Number.isFinite(sample)) throw new Error('This audio could not be decoded safely. Try exporting it as a WAV file.');
-    peak = Math.max(peak, Math.abs(sample));
+    // Welford's variance keeps a constant DC offset from looking like sound,
+    // without modifying the recording or imposing a speech/noise classifier.
+    count++;
+    const difference = sample - mean;
+    mean += difference / count;
+    centeredEnergy += difference * (sample - mean);
   }
-  if (peak < 0.000001) throw new Error('No audible signal was found. Check your microphone or choose another recording.');
+  const acRms = Math.sqrt(Math.max(0, centeredEnergy / count));
+  // This deliberately low floor (~-120 dBFS) preserves quiet recordings.
+  if (acRms < 0.000001) throw new Error('No audible signal was found. Check your microphone or choose another recording.');
 }
 
 export function formatDuration(seconds: number): string {
@@ -44,4 +53,12 @@ export function repetitionNote(text: string): string | null {
     if (count >= 4) return 'The speech transcript repeats a phrase. Compare it with the recording before using the result.';
   }
   return null;
+}
+
+export function speechReviewNote(text: string, language: 'hindi' | 'english'): string | null {
+  const notes = [repetitionNote(text)];
+  if (language === 'hindi' && /\p{Script=Latin}/u.test(text) && !/\p{Script=Devanagari}/u.test(text)) {
+    notes.push('The recognizer returned only text in English letters. If you spoke Hindi, it may have changed or translated your words. Compare the original transcript with your recording.');
+  }
+  return notes.filter(Boolean).join(' ') || null;
 }

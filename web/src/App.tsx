@@ -3,7 +3,7 @@ import { Icon, SaraMark } from './components/Icon';
 import { Waveform } from './components/Waveform';
 import { ModelDialog } from './components/ModelDialog';
 import { decodeAudio, microphoneError } from './lib/audio';
-import { MAX_AUDIO_SECONDS, MAX_TEXT_CHARACTERS, formatDuration, repetitionNote, validateAudioFile } from './lib/validation';
+import { MAX_AUDIO_SECONDS, MAX_TEXT_CHARACTERS, formatDuration, speechReviewNote, validateAudioFile } from './lib/validation';
 import { isSpeechReady, loadSpeech, transcribe } from './speech';
 import type { SpeechLanguage, SpeechProgress, SpeechResult } from './speech/types';
 import type { ModelMetadata, Progress as RomanProgress, RomanizeMetadata } from './romanizer/types';
@@ -13,7 +13,7 @@ type AudioSelection = { file: File; url: string; from: 'recording' | 'upload' };
 type StudioResult = { text: string; original: string; kind: 'text' | 'audio'; elapsedMs: number; roman: RomanizeMetadata; speech?: SpeechResult['metadata']; note?: string | null };
 type WorkProgress = { title: string; detail: string; percent?: number; stage: 'download' | 'speech' | 'roman' | 'prepare' };
 const EXAMPLES = [
-  { title: 'Everyday', text: 'कोई बात नहीं भाई, कल फिर से कोशिश करेंगे।' },
+  { title: 'Everyday', text: 'कोई बात नहीं भाई, होता रहता है। दुनिया ऐसी चलती है।' },
   { title: 'College life', text: 'मेरा Python project ready है, बस presentation बाकी है।' },
   { title: 'A quick command', text: 'Wi-Fi connect करो और कमरे की लाइट बंद कर दो।' },
 ];
@@ -34,7 +34,7 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('record');
   const [text, setText] = useState('');
   const [audio, setAudio] = useState<AudioSelection | null>(null);
-  const [language, setLanguage] = useState<SpeechLanguage>('auto');
+  const [language, setLanguage] = useState<SpeechLanguage>('hindi');
   const [recording, setRecording] = useState(false);
   const [micStarting, setMicStarting] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -161,7 +161,7 @@ export default function App() {
       const converted = await engine.romanize(original, { signal: abort.signal, onProgress: onRomanProgress });
       abort.signal.throwIfAborted();
       setRomanMetadata(converted.metadata);
-      setResult({ text: converted.text, original, kind: speech ? 'audio' : 'text', speech, roman: converted.metadata, elapsedMs: performance.now() - started, note: speech ? repetitionNote(original) : null });
+      setResult({ text: converted.text, original, kind: speech ? 'audio' : 'text', speech, roman: converted.metadata, elapsedMs: performance.now() - started, note: speech ? speechReviewNote(original, speech.language) : null });
       setNotice('Your result is ready. Review it below.');
       window.setTimeout(() => resultRef.current?.focus({ preventScroll: true }), 0);
     } catch (caught) {
@@ -231,7 +231,7 @@ export default function App() {
               <input ref={inputRef} className="sr-only" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" aria-label="Choose an audio file" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectAudio(file, 'upload'); }} tabIndex={-1} />
             </>}
           </div>
-          <div className="input-bottom"><div className="input-settings">{mode === 'text' ? <span><Icon name="type" size={15} /> Trained Roman model</span> : <><span><Icon name="headphones" size={15} /> Whisper Base</span><label className="language-select"><span className="sr-only">Speech language</span><select value={language} disabled={locked} onChange={(event) => setLanguage(event.target.value as SpeechLanguage)}><option value="auto">Auto detect</option><option value="hindi">Hindi</option><option value="english">English</option></select><Icon name="chevron" size={12} /></label></>}</div><button className="primary-button run-button" disabled={!canRun} onClick={runTest}><Icon name="spark" size={18} />{busy ? 'Working on your words…' : mode === 'text' ? 'Make it Roman' : 'Transcribe & convert'}{!busy && <Icon name="arrow" size={18} />}</button><p className="download-hint">{mode === 'text' ? 'First use downloads ~15 MB + browser runtime.' : 'First use downloads ~95 MB + browser runtime.'} <button onClick={() => setModelOpen(true)}>Details</button></p></div>
+          <div className="input-bottom"><div className="input-settings">{mode === 'text' ? <span><Icon name="type" size={15} /> Trained Roman model</span> : <><span><Icon name="headphones" size={15} /> Whisper Base</span><label className="language-select"><span className="sr-only">Speech language</span><select value={language} disabled={locked} onChange={(event) => setLanguage(event.target.value as SpeechLanguage)}><option value="hindi">Hinglish / Hindi</option><option value="english">English</option></select><Icon name="chevron" size={12} /></label></>}</div><button className="primary-button run-button" disabled={!canRun} onClick={runTest}><Icon name="spark" size={18} />{busy ? 'Working on your words…' : mode === 'text' ? 'Make it Roman' : 'Transcribe & convert'}{!busy && <Icon name="arrow" size={18} />}</button><p className="download-hint">{mode === 'text' ? 'First use downloads ~15 MB + browser runtime.' : 'First use downloads ~95 MB + browser runtime.'} <button onClick={() => setModelOpen(true)}>Details</button></p></div>
         </section>
 
         <section className={`studio-panel output-panel ${result ? 'has-result' : ''}`} aria-labelledby="output-heading" ref={resultRef} tabIndex={-1}>
