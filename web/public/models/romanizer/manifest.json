@@ -1,0 +1,69 @@
+{
+  "base_model": "AI4Bharat IndicXlit Indic-to-Roman",
+  "checkpoint_sha256": "846ce1a48bc600c55cc351c686216e0d0f5a97916ae091912dcadb9e220761e0",
+  "export_parity": {
+    "fp32_pass": true,
+    "int8_exact_output_pass": true,
+    "javascript_verified": true,
+    "scope": "Eight predeclared engineering probes, not recognition or style accuracy",
+    "javascript_scope": "Real WASM execution under Node, using browser beam and formatter source; browser Worker delivery checked separately",
+    "javascript_parity_sha256": "f4d68b6967a7ed2eed27b28d8113745b0b2a38a0d9814d094c880ea0551c4bd6",
+    "formatter_verified": true,
+    "formatter_parity_sha256": "255b3b9961fc7c9e0df6f6949bb337a2a141e1d29d9fbef9750448bae4723d4d"
+  },
+  "files": {
+    "decoder": {
+      "bytes": 7906114,
+      "filename": "decoder.int8.onnx",
+      "sha256": "1c894964f3dd702d15157acd64a7a77f966ce3ca09ce63461d903bd3a3e3dbd2"
+    },
+    "encoder": {
+      "bytes": 6880652,
+      "filename": "encoder.int8.onnx",
+      "sha256": "3d43e5adabf09b7733729661bea30fe775b59e0f8b9064ffd9bf9d7c7a81db0f"
+    },
+    "vocabulary": {
+      "bytes": 9778,
+      "filename": "vocabulary.json",
+      "sha256": "bc073bc2bf359e384e4534be52acee75a781faa11855869e4feefeb7739b7734"
+    }
+  },
+  "formatter_assets_sha256": {
+    "roman_hinglish_words.json": "10c637234c6497f5828aa768b76c7af5ea6cc203da5d88481986db4b4f3673ba",
+    "roman_hinglish_phrases.json": "a3ed22ef46df520e0c6b836254653537a356c1b6a6ae0299861c44badded9ec0"
+  },
+  "generation": {
+    "beam": 4,
+    "cache": "disabled; full-prefix stateless decoder",
+    "length_penalty": 1,
+    "max_len_b": 200,
+    "max_source_positions": 1024,
+    "min_len": 1
+  },
+  "limitations": [
+    "Word transliteration only; not audio recognition or translation.",
+    "Spelling alternatives and proper names can be wrong.",
+    "Client performs real neural inference; configured preferences take priority."
+  ],
+  "model_id": "sara-indicxlit-roman-style-v1",
+  "opset": 17,
+  "precision": "int8",
+  "runtime": "onnxruntime-web",
+  "runtime_version": "1.22.0-dev.20250409-89f8206ba4",
+  "schema": "sara.browser_romanizer.v1",
+  "upstream_checkpoint_sha256": "45ffecef88d990ae12f915939b91267a3fc8f69f26331baa59f7932005976f28",
+  "formatter": {
+    "word_preference_entries": 237,
+    "phrase_rules": 6,
+    "revision": "reviewed_preferences_237_plus_6_phrases"
+  },
+  "license": {
+    "spdx": "MIT",
+    "filename": "LICENSE.IndicXlit.txt",
+    "sha256": "763144522d0515acd475f496d0e0df4e44030688a432e7a21fe46e8a4501188b",
+    "source": "https://github.com/AI4Bharat/IndicXlit/blob/master/LICENSE"
+  },
+  "upstream_release": "https://github.com/AI4Bharat/IndicXlit/releases/tag/v1.0",
+  "original_learned_parameter_count": 11295232,
+  "checkpoint_unchanged_after_export": true
+}

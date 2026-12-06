@@ -108,7 +108,7 @@ the caller's responsibility; the standalone CLI keeps the default behavior.
 
 ## Spellings and limits
 
-`stt/roman_hinglish_words.json` contains 228 explicit whole-word preferences.
+`stt/roman_hinglish_words.json` contains 237 explicit whole-word preferences.
 Examples include `में → mei`, `मैं → main`, `नहीं → nahi`,
 `भाई → bhai`, `रहता → rehta` and the conventional loanword spelling
 `डिक्टेशन → dictation`. These are output-style choices, not a universal Roman Hindi

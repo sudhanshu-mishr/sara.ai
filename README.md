@@ -1,5 +1,18 @@
 # SARA.ai — Hinglish speech intelligence
 
+## Live Hinglish Studio
+
+The `web/` app is a complete browser speech/text testing studio for Vercel.
+Record or upload a short clip, or enter Hindi/mixed-script text, and inspect the
+Roman Hinglish result alongside the original transcript. It uses pretrained
+Whisper Base for speech and the trained SARA Roman v1 model for transliteration;
+all inference runs locally in browser workers. No AI API key or GPU is needed.
+
+See [web/README.md](web/README.md) for deployment and
+[web/MODEL_CARD.md](web/MODEL_CARD.md) for the actual model lineage, limitations
+and the additional training experiment that did not pass its quality gate.
+
+
 Independent STT/TTS research project. No paid AI APIs. The original ingestion scripts use Python and FFmpeg/ffprobe. The STT training workflow additionally uses PyTorch, Transformers and PEFT.
 
 **Current milestone: Hinglish speech-to-text with Roman Hinglish output.**
@@ -17,7 +30,7 @@ default to a separate offline Roman Hinglish formatter, documented in
 as `raw_text`; `--output-script native` returns that original script. Formatting
 does not correct recognition errors or change the model weights.
 
-The default formatter includes 228 word preferences and six context-specific
+The default formatter includes 237 word preferences and six context-specific
 source phrases. A separate, small CPU neural transliteration experiment is
 documented in [ROMANIZER_TRAINING.md](ROMANIZER_TRAINING.md), using 184 reviewed
 word pairs for adaptation and 44 held-out word pairs. Its labels express a chosen
