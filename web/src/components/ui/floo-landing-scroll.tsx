@@ -56,7 +56,7 @@ export function FlooLandingScroll() {
     const compact = matchMedia('(max-width: 899px), (max-height: 660px)');
     const draw = () => {
       raf = 0;
-      const still = motion.matches || compact.matches || document.documentElement.classList.contains('sara-motion-paused');
+      const still = motion.matches || compact.matches;
       el.dataset.still = String(still);
       const rect = el.getBoundingClientRect();
       if (!still && (rect.bottom < 0 || rect.top > innerHeight)) return;
@@ -80,13 +80,11 @@ export function FlooLandingScroll() {
       if (!still && performance.now() > manualUntil.current) setStep(p < .70 ? 0 : p < .87 ? 1 : 2);
     };
     const schedule = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(draw); };
-    const observer = new MutationObserver(schedule);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     motion.addEventListener('change', schedule); compact.addEventListener('change', schedule);
     window.addEventListener('scroll', schedule, { passive: true }); window.addEventListener('resize', schedule, { passive: true });
     document.addEventListener('visibilitychange', schedule);
     draw();
-    return () => { cancelAnimationFrame(raf); observer.disconnect(); motion.removeEventListener('change', schedule); compact.removeEventListener('change', schedule); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); document.removeEventListener('visibilitychange', schedule); };
+    return () => { cancelAnimationFrame(raf); motion.removeEventListener('change', schedule); compact.removeEventListener('change', schedule); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); document.removeEventListener('visibilitychange', schedule); };
   }, []);
   const chapter = CHAPTERS[step];
   function choose(i: number) { manualUntil.current = performance.now() + 12000; setStep(i); }
