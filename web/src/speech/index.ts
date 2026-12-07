@@ -5,8 +5,9 @@ export type { SpeechOptions, SpeechLanguage, SpeechProgress, SpeechResult } from
 let worker: Worker | undefined;
 let sequence = 0;
 let ready = false;
+let readyLanguage: SpeechOptions['language'];
 let pending: { id: number; resolve: (value: unknown) => void; reject: (error: Error) => void; options: SpeechOptions } | undefined;
-export function isSpeechReady(): boolean { return ready; }
+export function isSpeechReady(language: SpeechOptions['language'] = 'hindi'): boolean { return ready && readyLanguage === language; }
 
 function createWorker(): Worker {
   const instance = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -14,7 +15,7 @@ function createWorker(): Worker {
     const message = event.data;
     if (!pending || message.id !== pending.id) return;
     if (message.type === 'progress') {
-      if (message.progress.stage === 'ready') ready = true;
+      if (message.progress.stage === 'ready') { ready = true; readyLanguage = pending.options.language ?? 'hindi'; }
       pending.options.onProgress?.(message.progress);
       return;
     }
@@ -24,7 +25,7 @@ function createWorker(): Worker {
       instance.terminate(); worker = undefined; ready = false;
       current.reject(new Error(message.message));
     } else {
-      ready = true;
+      ready = true; readyLanguage = current.options.language ?? 'hindi';
       current.resolve(message.result);
     }
   };
@@ -63,7 +64,7 @@ async function request<T>(action: 'load' | 'transcribe', audio: Float32Array | u
 
 export function loadSpeech(options: SpeechOptions = {}): Promise<void> {
   options.signal?.throwIfAborted();
-  return ready ? Promise.resolve() : request<void>('load', undefined, options);
+  return isSpeechReady(options.language) ? Promise.resolve() : request<void>('load', undefined, options);
 }
 export function transcribe(audio: Float32Array, options: SpeechOptions = {}): Promise<SpeechResult> {
   return request<SpeechResult>('transcribe', audio, options);
