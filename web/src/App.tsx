@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, SaraMark } from './components/Icon';
 import { Waveform } from './components/Waveform';
 import { ModelDialog } from './components/ModelDialog';
+import { MotionControl, SignalHero, SignalJourney } from './components/SignalDesign';
+import './signal-design.css';
 import { decodeAudio, microphoneError } from './lib/audio';
 import { MAX_AUDIO_SECONDS, MAX_TEXT_CHARACTERS, formatDuration, speechReviewNote, validateAudioFile } from './lib/validation';
 import { isSpeechReady, loadSpeech, transcribe } from './speech';
@@ -209,10 +211,10 @@ export default function App() {
       <div className="sidebar-bottom"><div className="local-card"><Icon name="laptop" size={24} /><p>Your words.<br /><strong>Your device.</strong></p><span>Audio and text stay<br />in your browser.</span></div><a className="source-link" href="https://github.com/sudhanshu-mishr/sara.ai" target="_blank" rel="noreferrer"><Icon name="code" size={17} /><span>View project</span><Icon name="external" size={13} /></a><div className="sidebar-version"><span className="tiny-dot" /> SARA · EXPERIMENTAL</div></div>
     </aside>
     <main className="main-content" id="studio">
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>Playground</strong></div><div className="topbar-actions"><span className="privacy-pill"><Icon name="shield" size={15} /> Private by design</span><button className="model-status-button" onClick={() => setModelOpen(true)}><span className={`status-dot ${anyReady ? 'loaded' : ''}`} />{anyReady ? 'Model ready' : 'Models on demand'}<Icon name="chevron" size={14} /></button></div></header>
-      <section className="hero" aria-labelledby="studio-heading"><div><div className="eyebrow hero-eyebrow"><span className="short-line" /> MADE FOR THE WAY WE TALK</div><h1 id="studio-heading">Say it your way.<br /><em>Keep it Hinglish.</em></h1></div><div className="hero-description"><p>Hindi, English, or a little of both.<br />Turn your voice or text into<br className="desktop-br" /> natural Roman Hinglish.</p><div className="hero-note"><span>हिंदी</span><Icon name="arrow" size={19} /><span>Hinglish</span></div></div></section>
+      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>Playground</strong></div><div className="topbar-actions"><MotionControl /><span className="privacy-pill"><Icon name="shield" size={15} /> Private by design</span><button className="model-status-button" onClick={() => setModelOpen(true)}><span className={`status-dot ${anyReady ? 'loaded' : ''}`} />{anyReady ? 'Model ready' : 'Models on demand'}<Icon name="chevron" size={14} /></button></div></header>
+      <SignalHero />
 
-      <section className="workspace-grid" aria-label="Hinglish testing workspace">
+      <section className="workspace-grid" id="workspace" aria-label="Hinglish testing workspace">
         <section className="studio-panel input-panel" aria-labelledby="input-heading">
           <header className="panel-header"><div className="panel-heading"><span className="step-label">01</span><h2 id="input-heading">Your input</h2></div><span className="panel-tag">Hindi + English</span></header>
           <div className="input-tabs" role="tablist" aria-label="Input type" onKeyDown={(event) => {
@@ -246,6 +248,7 @@ export default function App() {
       <div className="notice" role="status" aria-live="polite">{notice}</div>
 
       <section className="examples-row" aria-label="Example inputs"><span className="examples-label"><Icon name="spark" size={15} /> Need a starting point?</span>{EXAMPLES.map((example) => <button className="example-chip" key={example.title} onClick={() => tryExample(example.text)} disabled={locked}>{example.title}<Icon name="arrow" size={13} /></button>)}<span className="examples-caption">Examples fill the input. You run the model.</span></section>
+      <SignalJourney />
       <section className="how-it-works" id="how-it-works" aria-labelledby="how-heading"><div className="section-heading"><span className="eyebrow">SIMPLE ON PURPOSE</span><h2 id="how-heading">A familiar voice. A readable result.</h2></div><div className="principles"><div><span className="principle-icon"><Icon name="mic" size={21} /></span><h3>Talk naturally</h3><p>Hindi, English, and the space between. Record a short thought or start with text.</p></div><div><span className="principle-icon"><Icon name="type" size={21} /></span><h3>Keep your words</h3><p>Hindi becomes Roman Hinglish. Existing English, numbers, and links stay intact.</p></div><div><span className="principle-icon"><Icon name="shield" size={21} /></span><h3>Stay in control</h3><p>Processing happens in this tab. Review the original, copy the result, and take it with you.</p></div></div></section>
       <footer className="page-footer"><span><SaraMark /> Built for Hinglish. Still learning.</span><button className="text-button" onClick={() => setModelOpen(true)}>About these models <Icon name="external" size={13} /></button></footer>
     </main>
