@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, SaraMark } from './components/Icon';
 import { Waveform } from './components/Waveform';
 import { ModelDialog } from './components/ModelDialog';
-import { MotionControl, SignalHero, SignalJourney } from './components/SignalDesign';
-import './signal-design.css';
-import { FluidLab } from './components/FluidLab';
+import { MotionControl } from './components/SignalDesign';
+import { FlooLandingScroll } from './components/ui/floo-landing-scroll';
 import { decodeAudio, microphoneError } from './lib/audio';
 import { MAX_AUDIO_SECONDS, MAX_TEXT_CHARACTERS, formatDuration, speechReviewNote, validateAudioFile } from './lib/validation';
 import { isSpeechReady, loadSpeech, transcribe } from './speech';
@@ -203,18 +202,25 @@ export default function App() {
   const locked = busy || recording || micStarting;
   const anyReady = speechReady || Boolean(romanMetadata);
 
-  return <div className="app-shell">
-    <a className="skip-link" href="#studio">Skip to testing studio</a>
-    <aside className="sidebar" aria-label="Studio navigation">
-      <a className="brand" href="#studio" aria-label="SARA Hinglish Studio"><SaraMark /><span>SARA<span className="brand-caption">HINGLISH STUDIO</span></span></a>
-      <span className="nav-label">WORKSPACE</span>
-      <nav><a href="#studio" className="nav-item active" aria-current="page"><Icon name="grid" /><span>Playground</span><span className="nav-dot" /></a><button className="nav-item" onClick={() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' })}><Icon name="help" /><span>How it works</span></button><button className="nav-item" onClick={() => setModelOpen(true)}><Icon name="sliders" /><span>Model details</span></button></nav>
-      <div className="sidebar-bottom"><div className="local-card"><Icon name="laptop" size={24} /><p>Your words.<br /><strong>Your device.</strong></p><span>Audio and text stay<br />in your browser.</span></div><a className="source-link" href="https://github.com/sudhanshu-mishr/sara.ai" target="_blank" rel="noreferrer"><Icon name="code" size={17} /><span>View project</span><Icon name="external" size={13} /></a><div className="sidebar-version"><span className="tiny-dot" /> SARA · EXPERIMENTAL</div></div>
-    </aside>
+  return <div className="app-shell sara-editorial" id="top">
+    <a className="skip-link" href="#workspace">Skip to testing studio</a>
+    <header className="editorial-nav">
+      <a className="editorial-brand" href="#top" aria-label="SARA AI home"><span className="brand-tile"><SaraMark /></span><strong>sara<span>.ai</span></strong></a>
+      <nav className="editorial-nav-pills" aria-label="Main navigation">
+        <a href="#top" aria-label="Home" title="Home"><Icon name="grid" size={19}/><span>Home</span></a>
+        <a href="#workspace" aria-label="Studio" title="Studio"><Icon name="mic" size={18}/><span>Studio</span></a>
+        <a href="#how-it-works" aria-label="How it works" title="How it works"><Icon name="help" size={18}/><span>How it works</span></a>
+        <button type="button" onClick={() => setModelOpen(true)} aria-label="Model details" title="Model details"><Icon name="sliders" size={18}/><span>Models</span></button>
+      </nav>
+      <div className="editorial-nav-actions"><MotionControl /><a className="editorial-open" href="#workspace">Get started <Icon name="arrow" size={15}/></a></div>
+    </header>
     <main className="main-content" id="studio">
-      <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <strong>Playground</strong></div><div className="topbar-actions"><MotionControl /><span className="privacy-pill"><Icon name="shield" size={15} /> Private by design</span><button className="model-status-button" onClick={() => setModelOpen(true)}><span className={`status-dot ${anyReady ? 'loaded' : ''}`} />{anyReady ? 'Model ready' : 'Models on demand'}<Icon name="chevron" size={14} /></button></div></header>
-      <SignalHero />
-
+      <FlooLandingScroll />
+      <section className="editorial-studio" aria-labelledby="studio-heading">
+        <div className="editorial-studio-heading">
+          <div><p className="editorial-kicker"><span/> THE STUDIO / 01</p><h2 id="studio-heading">Say it.<br/><em>See it.</em></h2><p>Record, upload, or write. SARA turns Hindi and English into readable Roman Hinglish, while keeping the original words beside it.</p></div>
+          <div className="editorial-studio-meta"><span className="privacy-pill"><Icon name="shield" size={16}/> Audio &amp; text stay on your device</span><button className="model-status-button" onClick={() => setModelOpen(true)}><span className={`status-dot ${anyReady ? 'loaded' : ''}`}/>{anyReady ? 'Model ready' : 'Models on demand'}<Icon name="chevron" size={14}/></button></div>
+        </div>
       <section className="workspace-grid" id="workspace" aria-label="Hinglish testing workspace">
         <section className="studio-panel input-panel" aria-labelledby="input-heading">
           <header className="panel-header"><div className="panel-heading"><span className="step-label">01</span><h2 id="input-heading">Your input</h2></div><span className="panel-tag">Hindi + English</span></header>
@@ -249,10 +255,9 @@ export default function App() {
       <div className="notice" role="status" aria-live="polite">{notice}</div>
 
       <section className="examples-row" aria-label="Example inputs"><span className="examples-label"><Icon name="spark" size={15} /> Need a starting point?</span>{EXAMPLES.map((example) => <button className="example-chip" key={example.title} onClick={() => tryExample(example.text)} disabled={locked}>{example.title}<Icon name="arrow" size={13} /></button>)}<span className="examples-caption">Examples fill the input. You run the model.</span></section>
-      <FluidLab suspended={locked} />
-      <SignalJourney />
+      </section>
       <section className="how-it-works" id="how-it-works" aria-labelledby="how-heading"><div className="section-heading"><span className="eyebrow">SIMPLE ON PURPOSE</span><h2 id="how-heading">A familiar voice. A readable result.</h2></div><div className="principles"><div><span className="principle-icon"><Icon name="mic" size={21} /></span><h3>Talk naturally</h3><p>Hindi, English, and the space between. Record a short thought or start with text.</p></div><div><span className="principle-icon"><Icon name="type" size={21} /></span><h3>Keep your words</h3><p>Hindi becomes Roman Hinglish. Existing English, numbers, and links stay intact.</p></div><div><span className="principle-icon"><Icon name="shield" size={21} /></span><h3>Stay in control</h3><p>Processing happens in this tab. Review the original, copy the result, and take it with you.</p></div></div></section>
-      <footer className="page-footer"><span><SaraMark /> Built for Hinglish. Still learning.</span><small className="analytics-note">Anonymous traffic analytics; your audio and transcripts stay on this device.</small><button className="text-button" onClick={() => setModelOpen(true)}>About these models <Icon name="external" size={13} /></button></footer>
+      <footer className="page-footer"><span><SaraMark /> SARA AI · Built for Hinglish.</span><small className="analytics-note">Page traffic analytics only. Audio and transcripts remain local.</small><button className="text-button" onClick={() => setModelOpen(true)}>About these models <Icon name="external" size={13} /></button></footer>
     </main>
     <ModelDialog open={modelOpen} onClose={() => setModelOpen(false)} onLoad={preloadModels} busy={locked} speechReady={speechReady} romanMetadata={romanMetadata} />
   </div>;
