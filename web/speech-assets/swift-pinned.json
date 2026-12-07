@@ -1,0 +1,67 @@
+{
+  "schema": "sara.swift_assets.v1",
+  "repo": "di12355/whisper-hinglish-swift-onnx",
+  "revision": "6118804d83d1b63f01f57654f1d9809174e7d7fe",
+  "files": [
+    {
+      "path": "generation_config.json",
+      "bytes": 3801,
+      "sha256": "1bae24d268d25f653675ad23da32cfbc45448bce4b2b8aea5bddd97eb29fdb95"
+    },
+    {
+      "path": "config.json",
+      "bytes": 1490,
+      "sha256": "a3081096b47c868030043ac9b1aa75365cfa65be0d2a26775767d6d735d960a5"
+    },
+    {
+      "path": "preprocessor_config.json",
+      "bytes": 339,
+      "sha256": "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
+    },
+    {
+      "path": "tokenizer.json",
+      "bytes": 3930462,
+      "sha256": "7e146198186d5e3b9ce7d9d7f131b69b44569eaed9ad64a5516629a6c6a865c4"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "bytes": 282645,
+      "sha256": "f44a3d8d787969d26dec8346ce3e3a51cb2f6416378bc662541d78a60f5109a9"
+    },
+    {
+      "path": "special_tokens_map.json",
+      "bytes": 2025,
+      "sha256": "4aa86de4dc6aa63d220010ac9f517856a35352dc0d34cff15b88a9f9db6c9a23"
+    },
+    {
+      "path": "added_tokens.json",
+      "bytes": 34628,
+      "sha256": "51134c76dfe241e8b91f3121e544e09ecafc90e7bbfe2acc26755d625d555b7d"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 11621,
+      "sha256": "463438a74c9a4a959c53a9a0f55de02fdc79383d975ca098d683c7bac62f6b40"
+    },
+    {
+      "path": "onnx/encoder_model.onnx",
+      "bytes": 82443504,
+      "sha256": "b61d5ce200686d16617fb76f44a72e177d01357f39603b08a0c138d18312702f"
+    },
+    {
+      "path": "onnx/decoder_model_merged_quantized.onnx",
+      "bytes": 52843037,
+      "sha256": "387346e931adb29eb240fc2e369bdfd23517e87794244c6e06e98b2a12965b21"
+    },
+    {
+      "path": "LICENSE.Whisper.txt",
+      "bytes": 1063,
+      "sha256": "b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d"
+    },
+    {
+      "path": "NOTICE.md",
+      "bytes": 979,
+      "sha256": "76d737b370af49a034f1c5893f77fc1250f921558d2e65977808e5390821bf80"
+    }
+  ]
+}

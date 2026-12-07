@@ -4,14 +4,14 @@ import { Waveform } from './components/Waveform';
 import { ModelDialog } from './components/ModelDialog';
 import { FlooLandingScroll } from './components/ui/floo-landing-scroll';
 import { decodeAudio, microphoneError } from './lib/audio';
-import { MAX_AUDIO_SECONDS, MAX_TEXT_CHARACTERS, formatDuration, speechReviewNote, validateAudioFile } from './lib/validation';
+import { MAX_AUDIO_SECONDS, MAX_TEXT_CHARACTERS, formatDuration, speechReviewNote, repetitionNote, validateAudioFile } from './lib/validation';
 import { isSpeechReady, loadSpeech, transcribe } from './speech';
 import type { SpeechLanguage, SpeechProgress, SpeechResult } from './speech/types';
 import type { ModelMetadata, Progress as RomanProgress, RomanizeMetadata } from './romanizer/types';
 
 type Mode = 'record' | 'upload' | 'text';
 type AudioSelection = { file: File; url: string; from: 'recording' | 'upload' };
-type StudioResult = { text: string; original: string; kind: 'text' | 'audio'; elapsedMs: number; roman: RomanizeMetadata; speech?: SpeechResult['metadata']; note?: string | null };
+type StudioResult = { text: string; original: string; kind: 'text' | 'audio'; elapsedMs: number; roman?: RomanizeMetadata; speech?: SpeechResult['metadata']; note?: string | null };
 type WorkProgress = { title: string; detail: string; percent?: number; stage: 'download' | 'speech' | 'roman' | 'prepare' };
 const EXAMPLES = [
   { title: 'Everyday', text: 'कोई बात नहीं भाई, होता रहता है। दुनिया ऐसी चलती है।' },
@@ -157,6 +157,13 @@ export default function App() {
         original = recognized.text; speech = recognized.metadata; setSpeechReady(true); setOriginalDraft(original);
       }
       abort.signal.throwIfAborted();
+      if (speech?.outputFormat === 'roman') {
+        if (/\p{Script=Devanagari}/u.test(original)) throw new Error('The Swift model returned unexpected native script. Review the original transcript.');
+        setResult({ text: original, original, kind: 'audio', speech, elapsedMs: performance.now() - started, note: repetitionNote(original) });
+        setNotice('Your result is ready. Review it below.');
+        window.setTimeout(() => resultRef.current?.focus({ preventScroll: true }), 0);
+        return;
+      }
       setProgress({ title: 'Making your words Roman…', detail: 'Loading the trained spelling model only when needed.', stage: 'roman' });
       const engine = await import('./romanizer');
       const converted = await engine.romanize(original, { signal: abort.signal, onProgress: onRomanProgress });
@@ -170,7 +177,7 @@ export default function App() {
       else setError(errorMessage(caught));
     } finally {
       setBusy(false); setProgress(null); controller.current = null;
-      setSpeechReady(isSpeechReady());
+      setSpeechReady(isSpeechReady(language));
       try {
         const engine = await import('./romanizer');
         setRomanMetadata(engine.getModelStatus().metadata);
@@ -184,12 +191,12 @@ export default function App() {
     try {
       const engine = await import('./romanizer');
       setRomanMetadata(await engine.loadModel({ signal: abort.signal, onProgress: onRomanProgress }));
-      await loadSpeech({ signal: abort.signal, onProgress: onSpeechProgress });
+      await loadSpeech({ signal: abort.signal, language, onProgress: onSpeechProgress });
       setSpeechReady(true); setNotice('Both models are ready. Try some text or a short recording.');
     } catch (caught) {
       if (caught instanceof DOMException && caught.name === 'AbortError') setNotice('Model loading canceled. You can try again whenever you like.');
       else setError(errorMessage(caught));
-    } finally { setBusy(false); setProgress(null); controller.current = null; setSpeechReady(isSpeechReady()); }
+    } finally { setBusy(false); setProgress(null); controller.current = null; setSpeechReady(isSpeechReady(language)); }
   }
   async function copyResult() {
     if (!result) return;
@@ -239,12 +246,12 @@ export default function App() {
               <input ref={inputRef} className="sr-only" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac,.aac" aria-label="Choose an audio file" onChange={(event) => { const file = event.target.files?.[0]; if (file) selectAudio(file, 'upload'); }} tabIndex={-1} />
             </>}
           </div>
-          <div className="input-bottom"><div className="input-settings">{mode === 'text' ? <span><Icon name="type" size={15} /> Trained Roman model</span> : <><span><Icon name="headphones" size={15} /> Whisper Base</span><label className="language-select"><span className="sr-only">Speech language</span><select value={language} disabled={locked} onChange={(event) => setLanguage(event.target.value as SpeechLanguage)}><option value="hindi">Hinglish / Hindi</option><option value="english">English</option></select><Icon name="chevron" size={12} /></label></>}</div><button className="primary-button run-button" disabled={!canRun} onClick={runTest}><Icon name="spark" size={18} />{busy ? 'Working on your words…' : mode === 'text' ? 'Make it Roman' : 'Transcribe & convert'}{!busy && <Icon name="arrow" size={18} />}</button><p className="download-hint">{mode === 'text' ? 'First use downloads ~15 MB + browser runtime.' : 'First use downloads ~95 MB + browser runtime.'} <button onClick={() => setModelOpen(true)}>Details</button></p></div>
+          <div className="input-bottom"><div className="input-settings">{mode === 'text' ? <span><Icon name="type" size={15} /> Trained Roman model</span> : <><span><Icon name="headphones" size={15} /> {language === 'hindi' ? 'Hinglish Swift' : 'Whisper Base'}</span><label className="language-select"><span className="sr-only">Speech language</span><select value={language} disabled={locked} onChange={(event) => { const next = event.target.value as SpeechLanguage; setLanguage(next); setSpeechReady(isSpeechReady(next)); resetOutput(); }}><option value="hindi">Hinglish / Hindi</option><option value="english">English</option></select><Icon name="chevron" size={12} /></label></>}</div><button className="primary-button run-button" disabled={!canRun} onClick={runTest}><Icon name="spark" size={18} />{busy ? 'Working on your words…' : mode === 'text' ? 'Make it Roman' : 'Transcribe & convert'}{!busy && <Icon name="arrow" size={18} />}</button><p className="download-hint">{mode === 'text' ? 'First use downloads ~15 MB + browser runtime.' : language === 'hindi' ? 'First use downloads ~140 MB + browser runtime.' : 'First use downloads ~95 MB + browser runtime.'} <button onClick={() => setModelOpen(true)}>Details</button></p></div>
         </section>
 
         <section className={`studio-panel output-panel ${result ? 'has-result' : ''}`} aria-labelledby="output-heading" ref={resultRef} tabIndex={-1}>
           <header className="panel-header"><div className="panel-heading"><span className="step-label">02</span><h2 id="output-heading">Roman Hinglish</h2></div><div className="output-actions"><button className="icon-button" disabled={!result || busy} onClick={copyResult} aria-label={copied ? 'Copied Roman text' : 'Copy Roman text'} title="Copy text"><Icon name={copied ? 'check' : 'copy'} size={17} /></button><button className="icon-button" disabled={!result || busy} onClick={() => result && downloadText(result.text, 'sara-roman-hinglish.txt')} aria-label="Download Roman text" title="Download text"><Icon name="download" size={18} /></button></div></header>
-          {result ? <div className="result-content"><div className="result-topline"><span className="result-badge"><Icon name="check" size={12} /> Ready to read</span><span>{(result.elapsedMs / 1000).toFixed(1)}s total</span></div><div className="roman-output" lang="hi-Latn">{result.text}</div>{result.note && <div className="quality-note"><Icon name="warning" size={16} /><p>{result.note}</p></div>}<details className="original-transcript" open><summary>Original {result.kind === 'audio' ? 'transcript' : 'text'}<Icon name="chevron" size={15} /></summary><p lang="hi">{result.original}</p><button className="text-button" disabled={busy} onClick={() => tryExample(result.original)}>Edit this text & try again <Icon name="arrow" size={13} /></button></details><div className="result-footer"><span><Icon name="laptop" size={14} /> Processed in your browser</span><button className="text-button" onClick={() => downloadText(JSON.stringify(result, null, 2), 'sara-test-result.json', 'application/json')}>Save test details <Icon name="download" size={13} /></button></div></div> : originalDraft && !busy ? <div className="result-content partial-result"><span className="eyebrow">ORIGINAL TRANSCRIPT SAVED</span><h3>Your words are still here.</h3><p className="partial-explanation">Speech recognition finished. The Roman conversion did not finish, but you can copy or edit the original transcript.</p><div className="partial-transcript">{originalDraft}</div><button className="secondary-button" onClick={() => tryExample(originalDraft)}>Use this in Text mode <Icon name="arrow" size={15} /></button><button className="text-button" onClick={() => downloadText(originalDraft, 'sara-original-transcript.txt')}>Download original transcript <Icon name="download" size={14} /></button></div> : <div className="empty-output"><div className={`output-emblem ${busy ? 'is-working' : ''}`}><SaraMark /></div><span className="eyebrow">YOUR WORDS, MADE READABLE</span><h3>{busy ? 'Finding the words…' : 'Your Hinglish,\nin English letters.'}</h3><p>{busy ? 'Your result will appear when the real models finish.' : 'Run a test to see your result here.\nYour original words stay alongside it.'}</p><div className="empty-output-line" /><span className="empty-model-label"><span className="tiny-dot" /> SARA ROMAN MODEL · EXPERIMENTAL</span></div>}
+          {result ? <div className="result-content"><div className="result-topline"><span className="result-badge"><Icon name={result.note ? 'warning' : 'check'} size={12} /> {result.note ? 'Review required' : 'Ready to read'}</span><span>{(result.elapsedMs / 1000).toFixed(1)}s total</span></div><div className="roman-output" lang="hi-Latn">{result.text}</div>{result.note && <div className="quality-note"><Icon name="warning" size={16} /><p>{result.note}</p></div>}<details className="original-transcript" open><summary>Original {result.kind === 'audio' ? 'transcript' : 'text'}<Icon name="chevron" size={15} /></summary><p lang="hi">{result.original}</p><button className="text-button" disabled={busy} onClick={() => tryExample(result.original)}>Edit this text & try again <Icon name="arrow" size={13} /></button></details><div className="result-footer"><span><Icon name="laptop" size={14} /> Processed in your browser</span><button className="text-button" onClick={() => downloadText(JSON.stringify(result, null, 2), 'sara-test-result.json', 'application/json')}>Save test details <Icon name="download" size={13} /></button></div></div> : originalDraft && !busy ? <div className="result-content partial-result"><span className="eyebrow">ORIGINAL TRANSCRIPT SAVED</span><h3>Your words are still here.</h3><p className="partial-explanation">Speech recognition finished. The Roman conversion did not finish, but you can copy or edit the original transcript.</p><div className="partial-transcript">{originalDraft}</div><button className="secondary-button" onClick={() => tryExample(originalDraft)}>Use this in Text mode <Icon name="arrow" size={15} /></button><button className="text-button" onClick={() => downloadText(originalDraft, 'sara-original-transcript.txt')}>Download original transcript <Icon name="download" size={14} /></button></div> : <div className="empty-output"><div className={`output-emblem ${busy ? 'is-working' : ''}`}><SaraMark /></div><span className="eyebrow">YOUR WORDS, MADE READABLE</span><h3>{busy ? 'Finding the words…' : 'Your Hinglish,\nin English letters.'}</h3><p>{busy ? 'Your result will appear when the real models finish.' : 'Run a test to see your result here.\nYour original words stay alongside it.'}</p><div className="empty-output-line" /><span className="empty-model-label"><span className="tiny-dot" /> SARA ROMAN MODEL · EXPERIMENTAL</span></div>}
           <div className="output-bottom"><Icon name="shield" size={15} /><span>{result?.kind === 'audio' ? 'Review the transcript — speech models can miss words.' : 'English words and numbers stay as you wrote them.'}</span></div>
         </section>
       </section>
@@ -258,6 +265,6 @@ export default function App() {
       <section className="how-it-works" id="how-it-works" aria-labelledby="how-heading"><div className="section-heading"><span className="eyebrow">SIMPLE ON PURPOSE</span><h2 id="how-heading">A familiar voice. A readable result.</h2></div><div className="principles"><div><span className="principle-icon"><Icon name="mic" size={21} /></span><h3>Talk naturally</h3><p>Hindi, English, and the space between. Record a short thought or start with text.</p></div><div><span className="principle-icon"><Icon name="type" size={21} /></span><h3>Keep your words</h3><p>Hindi becomes Roman Hinglish. Existing English, numbers, and links stay intact.</p></div><div><span className="principle-icon"><Icon name="shield" size={21} /></span><h3>Stay in control</h3><p>Processing happens in this tab. Review the original, copy the result, and take it with you.</p></div></div></section>
       <footer className="page-footer"><span><SaraMark /> SARA AI · Built for Hinglish.</span><small className="analytics-note">Page traffic analytics only. Audio and transcripts remain local.</small><button className="text-button" onClick={() => setModelOpen(true)}>About these models <Icon name="external" size={13} /></button></footer>
     </main>
-    <ModelDialog open={modelOpen} onClose={() => setModelOpen(false)} onLoad={preloadModels} busy={locked} speechReady={speechReady} romanMetadata={romanMetadata} />
+    <ModelDialog open={modelOpen} onClose={() => setModelOpen(false)} onLoad={preloadModels} busy={locked} speechReady={speechReady} language={language} romanMetadata={romanMetadata} />
   </div>;
 }
