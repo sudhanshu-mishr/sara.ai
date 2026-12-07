@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, SaraMark } from './components/Icon';
 import { Waveform } from './components/Waveform';
 import { ModelDialog } from './components/ModelDialog';
-import { MotionControl } from './components/SignalDesign';
 import { FlooLandingScroll } from './components/ui/floo-landing-scroll';
 import { decodeAudio, microphoneError } from './lib/audio';
 import { MAX_AUDIO_SECONDS, MAX_TEXT_CHARACTERS, formatDuration, speechReviewNote, validateAudioFile } from './lib/validation';
@@ -212,7 +211,7 @@ export default function App() {
         <a href="#how-it-works" aria-label="How it works" title="How it works"><Icon name="help" size={18}/><span>How it works</span></a>
         <button type="button" onClick={() => setModelOpen(true)} aria-label="Model details" title="Model details"><Icon name="sliders" size={18}/><span>Models</span></button>
       </nav>
-      <div className="editorial-nav-actions"><MotionControl /><a className="editorial-open" href="#workspace">Get started <Icon name="arrow" size={15}/></a></div>
+      <div className="editorial-nav-actions"><a className="editorial-open" href="#workspace">Get started <Icon name="arrow" size={15}/></a></div>
     </header>
     <main className="main-content" id="studio">
       <FlooLandingScroll />
