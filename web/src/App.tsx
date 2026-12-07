@@ -4,6 +4,7 @@ import { Waveform } from './components/Waveform';
 import { ModelDialog } from './components/ModelDialog';
 import { MotionControl, SignalHero, SignalJourney } from './components/SignalDesign';
 import './signal-design.css';
+import { FluidLab } from './components/FluidLab';
 import { decodeAudio, microphoneError } from './lib/audio';
 import { MAX_AUDIO_SECONDS, MAX_TEXT_CHARACTERS, formatDuration, speechReviewNote, validateAudioFile } from './lib/validation';
 import { isSpeechReady, loadSpeech, transcribe } from './speech';
@@ -248,9 +249,10 @@ export default function App() {
       <div className="notice" role="status" aria-live="polite">{notice}</div>
 
       <section className="examples-row" aria-label="Example inputs"><span className="examples-label"><Icon name="spark" size={15} /> Need a starting point?</span>{EXAMPLES.map((example) => <button className="example-chip" key={example.title} onClick={() => tryExample(example.text)} disabled={locked}>{example.title}<Icon name="arrow" size={13} /></button>)}<span className="examples-caption">Examples fill the input. You run the model.</span></section>
+      <FluidLab suspended={locked} />
       <SignalJourney />
       <section className="how-it-works" id="how-it-works" aria-labelledby="how-heading"><div className="section-heading"><span className="eyebrow">SIMPLE ON PURPOSE</span><h2 id="how-heading">A familiar voice. A readable result.</h2></div><div className="principles"><div><span className="principle-icon"><Icon name="mic" size={21} /></span><h3>Talk naturally</h3><p>Hindi, English, and the space between. Record a short thought or start with text.</p></div><div><span className="principle-icon"><Icon name="type" size={21} /></span><h3>Keep your words</h3><p>Hindi becomes Roman Hinglish. Existing English, numbers, and links stay intact.</p></div><div><span className="principle-icon"><Icon name="shield" size={21} /></span><h3>Stay in control</h3><p>Processing happens in this tab. Review the original, copy the result, and take it with you.</p></div></div></section>
-      <footer className="page-footer"><span><SaraMark /> Built for Hinglish. Still learning.</span><button className="text-button" onClick={() => setModelOpen(true)}>About these models <Icon name="external" size={13} /></button></footer>
+      <footer className="page-footer"><span><SaraMark /> Built for Hinglish. Still learning.</span><small className="analytics-note">Anonymous traffic analytics; your audio and transcripts stay on this device.</small><button className="text-button" onClick={() => setModelOpen(true)}>About these models <Icon name="external" size={13} /></button></footer>
     </main>
     <ModelDialog open={modelOpen} onClose={() => setModelOpen(false)} onLoad={preloadModels} busy={locked} speechReady={speechReady} romanMetadata={romanMetadata} />
   </div>;
