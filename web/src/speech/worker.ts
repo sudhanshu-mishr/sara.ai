@@ -18,9 +18,12 @@ class CheckpointSuppressTokens extends LogitsProcessor {
   constructor(private ids: number[], private vocabSize: number) { super(); }
   _call(inputIds: Parameters<LogitsProcessor['_call']>[0], logits: Parameters<LogitsProcessor['_call']>[1]) {
     if (logits.dims.at(-1) !== this.vocabSize || logits.data.length !== inputIds.length * this.vocabSize) throw new Error('Incompatible checkpoint logits');
+    // Tensor.data is the contiguous backing buffer. Avoid untyped numeric Tensor indexing.
+    const data = logits.data;
+    if (!(data instanceof Float32Array || data instanceof Float64Array)) throw new Error('Expected floating-point checkpoint logits');
     for (let batch = 0; batch < inputIds.length; batch++) {
-      const data = logits[batch].data;
-      for (const id of this.ids) data[id] = -Infinity;
+      const offset = batch * this.vocabSize;
+      for (const id of this.ids) data[offset + id] = -Infinity;
     }
     return logits;
   }
