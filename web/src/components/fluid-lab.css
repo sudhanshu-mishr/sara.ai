@@ -1,0 +1,33 @@
+/* Interactive fluid field: native CSS equivalents for the supplied Tailwind utilities. */
+.fluid-lab{margin:clamp(40px,7vw,96px) 0 36px;min-width:0;scroll-margin-top:24px}
+.fluid-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:22px}
+.fluid-heading>div:first-child{max-width:650px}
+.fluid-kicker{display:flex;align-items:center;gap:8px;font:600 10px/1.5 ui-monospace,monospace;letter-spacing:.14em;color:#a5b6a6;margin-bottom:15px}
+.fluid-kicker span{width:6px;height:6px;border-radius:50%;background:#bdff69}
+.fluid-heading h2{font:650 clamp(35px,5vw,72px)/1.02 'Manrope Variable',system-ui,sans-serif;letter-spacing:-.075em;color:#edf6e8}
+.fluid-heading h2 em{font:400 italic 1em/.95 'Newsreader Variable',Georgia,serif;letter-spacing:-.05em;color:#bdff69}
+.fluid-intro{margin-top:14px;color:#a9b8aa;font-size:13px;line-height:1.7}
+.fluid-controls{display:flex;gap:5px;align-items:center;padding:4px;border:1px solid #344638;border-radius:100px;background:#111b14;flex-wrap:wrap}
+.fluid-controls button{border:1px solid transparent;border-radius:100px;padding:9px 13px;font-size:11px;color:#c3d1c3;background:transparent;font-weight:650}
+.fluid-controls button[aria-pressed=true]{color:#14200e;background:#bdff69}
+.fluid-controls button:hover:not(:disabled):not([aria-pressed=true]){border-color:#759563}
+.fluid-controls .fluid-reset{color:#b9cbb5}
+.fluid-stage{position:relative;isolation:isolate;overflow:hidden;min-height:320px;height:clamp(330px,52vw,570px);border-radius:24px;border:1px solid #344a37;background:radial-gradient(ellipse at 50% 12%,#24352a 0,#101b14 48%,#0b130e 100%);color:#eff9e9;transition:background .25s,color .25s}
+.fluid-stage.fluid-stickers{background:radial-gradient(ellipse at 50% 5%,#f0eaff,#dcd3fd 64%,#bdaeea);border-color:#b6a8df;color:#251d35}
+.fluid-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(currentColor 1px,transparent 1px),linear-gradient(90deg,currentColor 1px,transparent 1px);background-size:36px 36px;opacity:.045;mask-image:radial-gradient(ellipse at center,#000,transparent 90%)}
+.fluid-stage-meta,.fluid-stage-footer{position:absolute;z-index:4;left:clamp(13px,3vw,30px);right:clamp(13px,3vw,30px);display:flex;justify-content:space-between;gap:8px;align-items:center;font:600 9px/1.4 ui-monospace,monospace;letter-spacing:.09em;pointer-events:none}
+.fluid-stage-meta{top:19px}.fluid-stage-footer{bottom:17px}
+.fluid-display{position:absolute;top:15%;left:5%;right:5%;text-align:center;z-index:1;pointer-events:none;font:650 clamp(36px,7vw,96px)/.94 'Manrope Variable',system-ui,sans-serif;letter-spacing:-.08em}
+.fluid-display em{font:400 italic .94em/1.03 'Newsreader Variable',Georgia,serif;color:#bdff69;letter-spacing:-.055em}
+.fluid-stickers .fluid-display em{color:#674c9e}
+.sara-flood-canvas{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;user-select:none;touch-action:pan-y;z-index:3}
+.sara-flood-webgl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fluid-static{position:absolute;inset:0;z-index:2;pointer-events:none}
+.fluid-static i{position:absolute;display:block;width:clamp(10px,2.4vw,25px);height:clamp(10px,2.4vw,25px);border:1px solid currentColor;background:currentColor;color:#bdff69;opacity:.55;border-radius:2px}
+.fluid-static i:nth-child(3n){border-radius:50%}.fluid-static i:nth-child(4n){background:transparent;border-radius:50%}
+.fluid-stickers .fluid-static i{color:#7650c4}
+.fluid-stage:has([data-flood-ready=true]) .fluid-static{display:none}
+.fluid-footnote,.analytics-note{font-size:11px;line-height:1.6;color:#a4b2a5}
+.fluid-footnote{margin-top:11px}
+@media(max-width:600px){.fluid-heading{align-items:flex-start;gap:15px}.fluid-stage{height:360px;border-radius:16px}.fluid-stage-meta,.fluid-stage-footer{font-size:8px;letter-spacing:.02em}.fluid-stage-footer>span:last-child{max-width:50%;text-align:right}.fluid-display{top:20%}.analytics-note{max-width:200px}}
+@media(prefers-reduced-motion:reduce){.fluid-stage{transition:none}}

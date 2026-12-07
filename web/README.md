@@ -1,7 +1,7 @@
 # SARA Hinglish Studio
 
 A static Vite/React/TypeScript testing workspace for audio and Roman Hinglish text.
-There is no inference server, paid API, analytics integration, or synthesized voice.
+There is no inference server, paid AI API, or synthesized voice. Vercel Web Analytics records page traffic only; audio and transcripts are not analytics events.
 Text and decoded audio stay in browser workers. Models are loaded only after the
 user clicks a run/load button. Merely visiting, choosing an example, opening model
 details, selecting a file, or recording does not load models.
@@ -147,3 +147,9 @@ or runtime limitations must be reported rather than described as a passing test.
 
 See [MODEL_CARD.md](MODEL_CARD.md) for model lineage, the additional training run,
 its failed promotion gate, and the difference between speech and Roman output.
+
+## Interaction lab and traffic analytics
+
+The supplied StickerFlood component is stored at `src/components/ui/sticker-flood.tsx`, adapted to the existing Vite/React/TypeScript app and scoped CSS. No shadcn or Tailwind migration is needed for its functionality: the six utility-style layout classes are represented in `src/components/fluid-lab.css`. The app already has TypeScript. If adding shadcn/Tailwind for future components, follow https://ui.shadcn.com/docs/installation/vite in the web directory rather than replacing the existing studio CSS. The particle effect uses WebGL2, inline SVG art, visibility-based activation and a static fallback; no external images or new animation libraries are required. It stops while recording, running models, or pausing motion. It is illustrative, not a model trace.
+
+Enable **Web Analytics** for the existing sara-hinglish-studio project in Vercel's Analytics tab, deploy the app, then visit it and check the network for the page-view request and the dashboard for traffic. The React entry point uses `@vercel/analytics/react` (not the Next.js wrapper). Only standard page-view telemetry is enabled; no audio, transcripts, inputs, or custom events are passed. Query strings and fragments are removed from page URLs before sending. The existing same-origin content policy allows the production analytics script and endpoint. Ad blockers may prevent tracking. Analytics is distinct from the local AI inference and is subject to the Vercel plan's limits.

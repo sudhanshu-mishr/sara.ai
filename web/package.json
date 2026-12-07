@@ -15,6 +15,7 @@
     "@fontsource-variable/manrope": "^5.2.0",
     "@fontsource-variable/newsreader": "^5.2.0",
     "@huggingface/transformers": "3.8.1",
+    "@vercel/analytics": "1.6.1",
     "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
