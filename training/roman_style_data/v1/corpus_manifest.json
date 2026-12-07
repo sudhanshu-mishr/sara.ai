@@ -1,0 +1,46 @@
+{
+  "schema": "sara.roman_neural_style_corpus.v1",
+  "frozen_at_utc": "2026-12-06T21:46:01.893659+00:00",
+  "total_pairs": 228,
+  "train_pairs": 184,
+  "holdout_pairs": 44,
+  "total_groups": 220,
+  "holdout_groups": 44,
+  "source_files_sha256": {
+    "baseline_snapshot/roman_hinglish_words.json": "84cb7acb2ad8b8d8853dd45ca0ff7c376fb462879dd0afb00703c72ee062f9e2",
+    "proposed_roman_hinglish_words_patch.json": "089fe61e1a8266ca62b8aba25cb98a1ea86572270ba95f3a1eaaf483b3ecd94b"
+  },
+  "files_sha256": {
+    "pairs.jsonl": "9a0459e64c9917ae304a16a3749eaa128c559ee1761b581b09ef85b470041e48",
+    "train.jsonl": "53c19b1fda0d0fab4aeb67ac2787847cb394bffedc0d05823351521fc064f12a",
+    "holdout.jsonl": "edc7d6fe293489bb321a0543735d33f5d455c100ce2647c720d08dbf5dd47cba"
+  },
+  "script_sha256": "8de243cae45ec27309034a4fe35688d6e2fa80e2cb3ce28764a5185037113f59",
+  "grouping": "Union equal lowercase targets and NFD native forms with nukta removed; inflections may remain related across groups",
+  "split": "First floor(20% of all groups) eligible groups by SHA256('sara-roman-style-v1\\n' + sorted native/target members); remaining groups train",
+  "forced_train_style_targets": [
+    "baat",
+    "bhai",
+    "duniya",
+    "hai",
+    "hota",
+    "koi",
+    "main",
+    "mei",
+    "nahi",
+    "rehta"
+  ],
+  "normalization": "Native NFC, neural targets lowercase; display_roman preserves configured casing such as MRP",
+  "training_labels": "Assistant-reviewed spelling preferences, not independent human labels or checked audio references",
+  "heldout_word_type_disjoint": true,
+  "same_target_spellings_disjoint": true,
+  "sentence_evaluation_manifest_read": false,
+  "phrase_examples_used": false,
+  "stt_audio_used": false,
+  "limitations": [
+    "This is a very small style-adaptation experiment, not broad Hindi or ASR training.",
+    "One preferred target per word is not an exhaustive list of acceptable Roman variants.",
+    "Disjointness applies to this adaptation data, not the unknown contents of upstream pretraining.",
+    "Labels originated in prior preferences and a separate review corpus; not in the frozen sentence evaluation."
+  ]
+}

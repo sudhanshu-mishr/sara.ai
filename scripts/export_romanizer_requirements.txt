@@ -1,0 +1,12 @@
+# Add separately to the trusted Python 3.10 / torch 1.13.1+cpu / Fairseq 0.12.2
+# export environment; the browser and Vercel deployment do not run Python.
+numpy==1.23.5
+onnx==1.16.2
+onnxruntime==1.18.1
+protobuf==7.36.2
+coloredlogs==15.0.1
+flatbuffers==25.12.19
+packaging==26.4
+sympy==1.14.0
+humanfriendly==10.1
+mpmath==1.3.0

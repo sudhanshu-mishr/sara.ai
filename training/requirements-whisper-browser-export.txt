@@ -1,0 +1,15 @@
+# Transformers.js 3.8.1 conversion environment. Torch 2.8.0+cpu and compatible
+# shared dependencies are reused read-only by setup_whisper_browser_export.py.
+transformers==4.49.0
+tokenizers==0.21.4
+onnxruntime==1.20.1
+onnx==1.17.0
+onnxslim==0.1.48
+tqdm==4.67.1
+protobuf==5.29.6
+coloredlogs==15.0.1
+humanfriendly==10.0
+flatbuffers==25.2.10
+colorama==0.4.6
+wheel==0.45.1
+optimum @ https://github.com/huggingface/optimum/archive/b04feaea78cda58d79b8da67dca3fd0c4ab33435.tar.gz

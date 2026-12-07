@@ -9,3 +9,21 @@ checkpoints/
 .env
 
 sources.jsonl
+training_data/
+training_runs/
+model_cache/
+feature_cache/
+permissions.local.json
+*.safetensors
+*.pt
+*.pth
+.venv-tts/
+tts_models/
+tts_outputs/
+*.bin
+.venv-stt-baseline/
+stt_models/
+stt_outputs/
+.venv-romanizer/
+model_assets/
+runs/

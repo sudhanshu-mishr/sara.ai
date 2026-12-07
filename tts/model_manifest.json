@@ -1,0 +1,53 @@
+{
+  "schema": "sara.kokoro_assets.v1",
+  "model_id": "hexgrad/Kokoro-82M",
+  "revision": "f3ff3571791e39611d31c381e3a41a3af07b4987",
+  "license": "Apache-2.0",
+  "license_declaration": "README.md YAML metadata and model card: Apache-licensed weights.",
+  "sample_rate": 24000,
+  "language": "Hindi",
+  "lang_code": "h",
+  "voice": "hf_alpha",
+  "voice_file": "voices/hf_alpha.pt",
+  "model_file": "kokoro-v1_0.pth",
+  "config_file": "config.json",
+  "files": [
+    {
+      "path": "README.md",
+      "size_bytes": 6348,
+      "sha256": "91dcabced89db6f109b8786642f50402d3ee87450e8189589b6f85520e7f4d78"
+    },
+    {
+      "path": "VOICES.md",
+      "size_bytes": 7625,
+      "sha256": "ec7e4941ad7e194af61e3455928528a9ff5360c7c505e412efab27d6a69ea106"
+    },
+    {
+      "path": "config.json",
+      "size_bytes": 2351,
+      "sha256": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f"
+    },
+    {
+      "path": "kokoro-v1_0.pth",
+      "size_bytes": 327212226,
+      "sha256": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4"
+    },
+    {
+      "path": "voices/hf_alpha.pt",
+      "size_bytes": 523425,
+      "sha256": "06906fe05746d13a79c5c01e21fd7233b05027221a933c9ada650f5aafc8f044"
+    }
+  ],
+  "license_document": {
+    "path": "LICENSE",
+    "source_url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "primary_sources": [
+    "https://huggingface.co/hexgrad/Kokoro-82M/blob/f3ff3571791e39611d31c381e3a41a3af07b4987/README.md",
+    "https://huggingface.co/hexgrad/Kokoro-82M/blob/f3ff3571791e39611d31c381e3a41a3af07b4987/VOICES.md",
+    "https://github.com/hexgrad/kokoro"
+  ],
+  "fine_tuned_by_sara": false,
+  "podcast_training_used": false
+}

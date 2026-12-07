@@ -1,0 +1,25 @@
+# Python 3.10 only; install bootstrap/build tools and CPU Torch first as documented.
+# Keep this legacy Fairseq environment separate from STT/runtime environments.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==1.13.1+cpu
+torchaudio==0.13.1+cpu
+numpy==1.23.5
+Cython==0.29.37
+hydra-core==1.0.7
+omegaconf==2.0.6
+cffi==1.17.1
+regex==2024.11.6
+sacrebleu==2.4.3
+tqdm==4.67.1
+bitarray==2.9.2
+PyYAML==6.0.2
+antlr4-python3-runtime==4.8
+pycparser==3.11
+portalocker==4.4.2
+tabulate==0.10.0
+colorama==0.4.6
+lxml==6.2.1
+packaging==26.4
+typing_extensions==4.16.0
+# Official v0.12.2 source. Its PyPI sdist omits a required C++ file.
+fairseq @ https://codeload.github.com/facebookresearch/fairseq/tar.gz/4a388e64cd646ed7d7ad8de8fae55df2b8eea91d#sha256=131c106573c9f6635120f286958906dbe7847576036d53d8e64d6ec3ce403ccc
